@@ -556,9 +556,20 @@ export const exportInvoices = asyncHandler(async (req, res) => {
 });
 
 export const getInvoice = asyncHandler(async (req, res) => {
-  const doc = await Invoice.findById(req.params.id).lean();
+  const doc = await Invoice.findById(req.params.id);
   if (!doc) throw ApiError.notFound("Invoice not found");
-  return ApiResponse.ok(res, "Invoice fetched", doc);
+
+  // Refresh the stored PDF whenever an invoice is opened so the admin's
+  // preview/download links always reflect the latest PDF template, not
+  // whichever version was on disk when it was first generated (mirrors the
+  // same fix in quotation.controller.js's getQuotation).
+  try {
+    await ensureInvoicePdf(doc, { force: true });
+  } catch (err) {
+    logger.warn(`[Invoice] could not refresh PDF for ${doc.invoiceNumber}: ${err.message}`);
+  }
+
+  return ApiResponse.ok(res, "Invoice fetched", doc.toObject());
 });
 
 /**
