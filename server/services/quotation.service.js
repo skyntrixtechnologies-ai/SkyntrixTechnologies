@@ -471,17 +471,45 @@ const formatMobileDisplay = (value) => {
 const drawInfoCard = (doc, quotation) => {
   const titleH = 28;
   const rowH = 20;
-  const rowCount = 4;
   const padY = 12;
-  const cardH = titleH + rowCount * rowH + padY;
-  ensureSpace(doc, cardH + SECTION_GAP);
-  const y = doc.y;
   const colGap = 14;
   const colW = (CONTENT_WIDTH - colGap) / 2;
   const leftX = MARGIN + 14;
   const rightX = MARGIN + colW + colGap + 14;
   const labelW = 62;
   const valueW = colW - labelW - 14;
+
+  const validUntil = formatDate(addDays(quotation.createdAt || new Date(), quotation.validityDays || 15));
+  const paymentTermsFlat =
+    ((quotation.paymentTerms || "").trim() || "See Payment Schedule below").replace(/\s*\n+\s*/g, " ").trim() || "—";
+
+  // Payment Terms can run longer than the other compact fields (e.g. "50%
+  // Advance, 30% instalment, 20% final"). Let it wrap onto a second line
+  // instead of hard-truncating to one, and grow just that row's height to
+  // fit - this keeps the full terms readable without overlapping the row
+  // below it.
+  doc.font(F.regular).fontSize(8.5);
+  const ptLineH = doc.currentLineHeight();
+  const ptMaxLines = 2;
+  let paymentTermsDisplay = paymentTermsFlat;
+  let ptLines = Math.max(1, Math.round(doc.heightOfString(paymentTermsFlat, { width: valueW }) / ptLineH));
+  if (ptLines > ptMaxLines) {
+    const maxH = ptLineH * ptMaxLines + 0.5;
+    const ellipsis = "…";
+    let lo = 0;
+    let hi = paymentTermsFlat.length;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      if (doc.heightOfString(paymentTermsFlat.slice(0, mid).trim() + ellipsis, { width: valueW }) <= maxH) lo = mid;
+      else hi = mid - 1;
+    }
+    paymentTermsDisplay = paymentTermsFlat.slice(0, lo).trim() + ellipsis;
+    ptLines = ptMaxLines;
+  }
+  const rowHeights = [rowH, rowH, rowH + (ptLines - 1) * ptLineH, rowH];
+  const cardH = titleH + rowHeights.reduce((a, b) => a + b, 0) + padY;
+  ensureSpace(doc, cardH + SECTION_GAP);
+  const y = doc.y;
 
   doc.roundedRect(MARGIN, y, CONTENT_WIDTH, cardH, 6).fillColor(COLORS.light).fill();
   doc.roundedRect(MARGIN, y, CONTENT_WIDTH, cardH, 6).lineWidth(0.8).strokeColor(COLORS.border).stroke();
@@ -490,8 +518,6 @@ const drawInfoCard = (doc, quotation) => {
   doc.text("CLIENT DETAILS", leftX, y + 10);
   doc.text("PROJECT DETAILS", rightX, y + 10);
 
-  const validUntil = formatDate(addDays(quotation.createdAt || new Date(), quotation.validityDays || 15));
-  const paymentTermsDisplay = (quotation.paymentTerms || "").trim() || "See Payment Schedule below";
   const rows = [
     [["NAME", quotation.clientName], ["PROJECT", quotation.projectName]],
     [["BUSINESS", quotation.businessName], ["TIMELINE", quotation.projectTimeline]],
@@ -499,20 +525,23 @@ const drawInfoCard = (doc, quotation) => {
     [["EMAIL", quotation.email], ["VALID UNTIL", validUntil]],
   ];
 
+  let ry = y + titleH;
   rows.forEach((pair, i) => {
-    const ry = y + titleH + i * rowH;
     pair.forEach(([label, value], col) => {
       const x = col === 0 ? leftX : rightX;
       doc.font(F.bold).fontSize(7).fillColor(COLORS.label).text(label, x, ry, { width: labelW, lineBreak: false });
-      // Flatten embedded newlines first: `lineBreak: false` only disables
-      // automatic width-based wrapping, it does NOT stop PDFKit from still
-      // breaking on a literal "\n" in the value - a multi-line Payment Terms
-      // entry would otherwise still render as multiple lines and overlap the
-      // row below it.
-      const singleLineValue = String(value || "—").replace(/\s*\n+\s*/g, " ").trim() || "—";
-      const displayValue = truncateToWidth(doc, singleLineValue, F.regular, 8.5, valueW);
-      doc.font(F.regular).fontSize(8.5).fillColor(COLORS.ink).text(displayValue, x + labelW, ry, { width: valueW, lineBreak: false });
+      const isPaymentTerms = i === 2 && col === 1;
+      if (isPaymentTerms) {
+        // Allow natural wrapping (no lineBreak:false) now that the row has
+        // been sized to fit up to ptMaxLines of this value.
+        doc.font(F.regular).fontSize(8.5).fillColor(COLORS.ink).text(value, x + labelW, ry, { width: valueW });
+      } else {
+        const singleLineValue = String(value || "—").replace(/\s*\n+\s*/g, " ").trim() || "—";
+        const displayValue = truncateToWidth(doc, singleLineValue, F.regular, 8.5, valueW);
+        doc.font(F.regular).fontSize(8.5).fillColor(COLORS.ink).text(displayValue, x + labelW, ry, { width: valueW, lineBreak: false });
+      }
     });
+    ry += rowHeights[i];
   });
 
   doc.y = y + cardH + SECTION_GAP;
