@@ -243,9 +243,20 @@ export const listReceipts = asyncHandler(async (req, res) => {
 });
 
 export const getReceipt = asyncHandler(async (req, res) => {
-  const doc = await Receipt.findById(req.params.id).lean();
+  const doc = await Receipt.findById(req.params.id);
   if (!doc) throw ApiError.notFound("Receipt not found");
-  return ApiResponse.ok(res, "Receipt fetched", doc);
+
+  // Refresh the stored PDF whenever a receipt is opened so the admin's
+  // preview/download links always reflect the latest PDF template (mirrors
+  // the same fix in quotation.controller.js's getQuotation and
+  // invoice.controller.js's getInvoice).
+  try {
+    await ensureReceiptPdf(doc, { force: true });
+  } catch (err) {
+    logger.warn(`[Receipt] could not refresh PDF for ${doc.receiptNumber}: ${err.message}`);
+  }
+
+  return ApiResponse.ok(res, "Receipt fetched", doc.toObject());
 });
 
 /** GET /receipts/history?quotationId=..|leadId=.. - full receipt history for a project. */

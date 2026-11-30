@@ -32,6 +32,10 @@ import logger from "../utils/logger.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export const RECEIPTS_DIR = path.join(__dirname, "..", "uploads", "receipts");
+// Server-local copy of client/public/seal.png (same pattern as LOGO_PATH) so
+// the PDF generator can load it regardless of whether the client's public
+// folder is deployed alongside the server.
+const SEAL_PATH = path.join(__dirname, "..", "assets", "seal.png");
 
 // Brand typography — same Inter family as quotation.service.js /
 // invoice.service.js so all three documents render with one type system.
@@ -185,14 +189,35 @@ const COLORS = {
   danger: "#DC2626",
 };
 
-const SECTION_TITLE_HEIGHT = 30;
-const SIGNATURE_HEIGHT = 96;
-const SECTION_GAP = 10;
+const SECTION_TITLE_HEIGHT = 26;
+const SIGNATURE_HEIGHT = 100;
+const SECTION_GAP = 8;
 
 const ensureSpace = (doc, height) => {
   if (doc.y + height > doc.page.maxY()) {
     doc.addPage();
   }
+};
+
+/**
+ * Manually truncate text to fit a width, appending an ellipsis. PDFKit's
+ * built-in `ellipsis: true` is silently ignored whenever `lineBreak: false`
+ * is also set, so a long single-line value (e.g. a long project name) would
+ * otherwise overflow into the next column/row instead of truncating.
+ */
+const truncateToWidth = (doc, text, font, size, maxWidth) => {
+  doc.font(font).fontSize(size);
+  const str = String(text ?? "");
+  if (doc.widthOfString(str) <= maxWidth) return str;
+  const ellipsis = "…";
+  let lo = 0;
+  let hi = str.length;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (doc.widthOfString(str.slice(0, mid) + ellipsis) <= maxWidth) lo = mid;
+    else hi = mid - 1;
+  }
+  return str.slice(0, lo) + ellipsis;
 };
 
 const drawSectionTitle = (doc, title) => {
@@ -202,20 +227,6 @@ const drawSectionTitle = (doc, title) => {
   doc.rect(MARGIN, y + 13, 26, 2.5).fillColor(COLORS.primary).fill();
   doc.moveTo(MARGIN, y + 19.5).lineTo(PAGE_WIDTH - MARGIN, y + 19.5).lineWidth(0.7).strokeColor(COLORS.border).stroke();
   doc.y = y + SECTION_TITLE_HEIGHT;
-};
-
-const formatDateTime = (value) => {
-  if (!value) return "—";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  });
 };
 
 const formatMobileDisplay = (value) => {
@@ -239,24 +250,34 @@ const drawHeader = (doc, receipt) => {
 
   doc.font(F.bold).fontSize(17).fillColor(COLORS.white).text(COMPANY.name, 118, 34, { width: 240 });
   doc.font(F.regular).fontSize(8.5).fillColor("#C4B5FD").text(COMPANY.tagline, 118, 58, { width: 240 });
+  if (COMPANY.udyamNumber) {
+    doc.font(F.regular).fontSize(7.5).fillColor("#A5B4FC")
+      .text(`Udyam Reg: ${COMPANY.udyamNumber}`, 118, 76, { width: 240, lineBreak: false });
+  }
 
   doc.font(F.bold).fontSize(15).fillColor(COLORS.white).text("PAYMENT RECEIPT", 340, 20, { width: 210, align: "right", characterSpacing: 1.2 });
   doc.font(F.bold).fontSize(9).fillColor("#E9D5FF").text(`No: ${receipt.receiptNumber}`, 340, 46, { width: 210, align: "right" });
   doc.font(F.regular).fontSize(8.5).fillColor("#A5B4FC").text(`Date: ${formatDate(receipt.paidOn)}`, 340, 62, { width: 210, align: "right" });
-  doc.font(F.regular).fontSize(8.5).fillColor("#A5B4FC").text(`Time: ${formatDateTime(receipt.paidOn).split(",")[1] || ""}`, 340, 77, { width: 210, align: "right" });
 
+  // PDFKit's line-wrapper computes a slightly wider per-word advance than
+  // `widthOfString` once characterSpacing is involved (it adds the spacing
+  // again per word), so even measuring with the same characterSpacing here
+  // can still wrap the label onto a second line with zero slack. A generous
+  // fixed buffer avoids relying on bit-exact parity between the two.
   const pillText = `PAYMENT ${String(receipt.paymentStatus || "paid").toUpperCase()}`;
-  const pillW = doc.font(F.semibold).fontSize(7.5).widthOfString(pillText) + 18;
-  doc.roundedRect(PAGE_WIDTH - MARGIN - pillW, 97, pillW, 15, 7.5).fillColor("#064E3B").fill();
+  const pillTextW = doc.font(F.semibold).fontSize(7.5).widthOfString(pillText, { characterSpacing: 0.6 });
+  const pillPad = 18;
+  const pillW = pillTextW + pillPad + 14;
+  doc.roundedRect(PAGE_WIDTH - MARGIN - pillW, 90, pillW, 15, 7.5).fillColor("#064E3B").fill();
   doc.font(F.semibold).fontSize(7.5).fillColor("#6EE7B7")
-    .text(pillText, PAGE_WIDTH - MARGIN - pillW + 9, 99.5, { width: pillW - 18, align: "center", characterSpacing: 0.6 });
+    .text(pillText, PAGE_WIDTH - MARGIN - pillW + pillPad / 2, 92.5, { width: pillW - pillPad, align: "center", characterSpacing: 0.6, lineBreak: false });
 };
 
 const drawInfoCard = (doc, receipt) => {
-  const titleH = 28;
-  const rowH = 16;
+  const titleH = 24;
+  const rowH = 15;
   const rowCount = 5;
-  const padY = 12;
+  const padY = 10;
   const cardH = titleH + rowCount * rowH + padY;
   ensureSpace(doc, cardH + SECTION_GAP);
   const y = doc.y;
@@ -274,12 +295,15 @@ const drawInfoCard = (doc, receipt) => {
   doc.text("CLIENT DETAILS", leftX, y + 10);
   doc.text("RECEIPT DETAILS", rightX, y + 10);
 
+  // Project name lives here (instead of a separate "Project" section) and
+  // Payment Method moves to the Payment Details section below instead of
+  // being shown twice.
   const rows = [
     [["CLIENT", receipt.clientName], ["RECEIPT NO", receipt.receiptNumber]],
     [["BUSINESS", receipt.businessName], ["INVOICE NO", receipt.invoiceNumber || "—"]],
     [["MOBILE", formatMobileDisplay(receipt.mobile)], ["QUOTATION NO", receipt.quotationNumber || "—"]],
-    [["EMAIL", receipt.email], ["PAYMENT DATE", formatDate(receipt.paidOn)]],
-    [["ADDRESS", receipt.billingAddress], ["PAYMENT METHOD", String(receipt.paymentMethod || "—").toUpperCase().replace(/_/g, " ")]],
+    [["EMAIL", receipt.email], ["PROJECT", receipt.projectName]],
+    [["ADDRESS", receipt.billingAddress], ["PAYMENT DATE", formatDate(receipt.paidOn)]],
   ];
 
   rows.forEach((pair, i) => {
@@ -287,31 +311,32 @@ const drawInfoCard = (doc, receipt) => {
     pair.forEach(([label, value], col) => {
       const x = col === 0 ? leftX : rightX;
       doc.font(F.bold).fontSize(7).fillColor(COLORS.label).text(label, x, ry, { width: labelW, lineBreak: false });
-      doc.font(F.regular).fontSize(8.5).fillColor(COLORS.ink).text(String(value || "—"), x + labelW, ry, { width: valueW, lineBreak: false, ellipsis: true });
+      const singleLineValue = String(value || "—").replace(/\s*\n+\s*/g, " ").trim() || "—";
+      const displayValue = truncateToWidth(doc, singleLineValue, F.regular, 8.5, valueW);
+      doc.font(F.regular).fontSize(8.5).fillColor(COLORS.ink).text(displayValue, x + labelW, ry, { width: valueW, lineBreak: false });
     });
   });
 
   doc.y = y + cardH + SECTION_GAP;
 };
 
-const drawProject = (doc, receipt) => {
+/**
+ * Compact project description line (no section title) shown only when a
+ * description exists - the project name itself now lives in the info card
+ * above, so this never costs a full section's worth of vertical space on a
+ * receipt that keeps the whole document to one page.
+ */
+const drawProjectNote = (doc, receipt) => {
   const desc = (receipt.projectDescription || "").trim();
-  const nameH = 15;
-  const descH = desc ? doc.font(F.regular).fontSize(9).heightOfString(desc, { width: CONTENT_WIDTH }) : 0;
-  ensureSpace(doc, SECTION_TITLE_HEIGHT + nameH + descH + SECTION_GAP);
-  drawSectionTitle(doc, "Project");
-  const y0 = doc.y;
-  doc.font(F.bold).fontSize(10).fillColor(COLORS.ink).text(receipt.projectName, MARGIN, y0, { width: CONTENT_WIDTH });
-  if (desc) {
-    doc.font(F.regular).fontSize(9).fillColor(COLORS.muted).text(desc, MARGIN, y0 + 15, { width: CONTENT_WIDTH, lineGap: 2 });
-    doc.y = y0 + 15 + descH + SECTION_GAP;
-  } else {
-    doc.y = y0 + nameH + SECTION_GAP;
-  }
+  if (!desc) return;
+  const descH = doc.font(F.regular).fontSize(8.5).heightOfString(desc, { width: CONTENT_WIDTH });
+  ensureSpace(doc, descH + SECTION_GAP);
+  doc.font(F.regular).fontSize(8.5).fillColor(COLORS.muted).text(desc, MARGIN, doc.y, { width: CONTENT_WIDTH, lineGap: 2 });
+  doc.y += descH + SECTION_GAP;
 };
 
 const drawAmountReceived = (doc, receipt) => {
-  const boxH = 62;
+  const boxH = 50;
   ensureSpace(doc, SECTION_TITLE_HEIGHT + boxH + SECTION_GAP);
   drawSectionTitle(doc, "Amount Received");
   const y = doc.y;
@@ -319,12 +344,14 @@ const drawAmountReceived = (doc, receipt) => {
   doc.rect(MARGIN, y, CONTENT_WIDTH, boxH).fillColor(COLORS.ink).fill();
   doc.rect(MARGIN, y, CONTENT_WIDTH, 3).fillColor(COLORS.primary).fill();
 
-  doc.font(F.regular).fontSize(9).fillColor("#C4B5FD").text("We confirm receipt of the following amount", MARGIN + 18, y + 14, { width: CONTENT_WIDTH - 36 });
-  doc.font(F.bold).fontSize(26).fillColor(COLORS.white)
-    .text(formatMoney(receipt.amountReceived), MARGIN + 18, y + 28, { width: CONTENT_WIDTH - 36 });
+  doc.font(F.regular).fontSize(8.5).fillColor("#C4B5FD").text("We confirm receipt of the following amount", MARGIN + 18, y + 11, { width: CONTENT_WIDTH - 36 });
+  doc.font(F.bold).fontSize(22).fillColor(COLORS.white)
+    .text(formatMoney(receipt.amountReceived), MARGIN + 18, y + 23, { width: CONTENT_WIDTH - 36 });
 
-  doc.font(F.regular).fontSize(9).fillColor("#A5B4FC")
-    .text(`Transaction ID / UTR: ${receipt.transactionId || "—"}`, MARGIN + 18, y + boxH - 20, { width: CONTENT_WIDTH - 36, align: "right" });
+  if (receipt.transactionId) {
+    doc.font(F.regular).fontSize(8.5).fillColor("#A5B4FC")
+      .text(`Transaction ID / UTR: ${receipt.transactionId}`, MARGIN + 18, y + boxH - 17, { width: CONTENT_WIDTH - 36, align: "right" });
+  }
 
   doc.y = y + boxH + SECTION_GAP;
 };
@@ -332,43 +359,32 @@ const drawAmountReceived = (doc, receipt) => {
 const drawPaymentSummary = (doc, receipt) => {
   const boxW = 290;
   const boxX = MARGIN + CONTENT_WIDTH - boxW;
-  const rowH = 17;
+  const rowH = 15;
   const rows = [
     ["Project Total", formatMoney(receipt.projectTotal), COLORS.ink],
-    ["Invoice Amount", formatMoney(receipt.invoiceAmount), COLORS.ink],
     ["Previous Payments", formatMoney(receipt.previousPayments || 0), COLORS.ink],
-    ["Amount Received", formatMoney(receipt.amountReceived), COLORS.primary],
-    ["Total Paid Till Date", formatMoney(receipt.totalPaidTillDate || 0), COLORS.success],
-    ["Remaining Balance", formatMoney(receipt.remainingBalance || 0), Number(receipt.remainingBalance) > 0 ? COLORS.danger : COLORS.success],
+    ["Amount Received", formatMoney(receipt.amountReceived), COLORS.primary, true],
+    ["Total Paid", formatMoney(receipt.totalPaidTillDate || 0), COLORS.success, false],
+    ["Remaining Balance", formatMoney(receipt.remainingBalance || 0), Number(receipt.remainingBalance) > 0 ? COLORS.danger : COLORS.success, true],
   ];
-  const totalH = rows.length * rowH + 20;
+  const totalH = rows.length * rowH + 14;
 
   ensureSpace(doc, SECTION_TITLE_HEIGHT + totalH + SECTION_GAP);
   drawSectionTitle(doc, "Payment Summary");
   const y0 = doc.y;
 
-  rows.forEach(([label, value, color], i) => {
+  rows.forEach(([label, value, color, highlight], i) => {
     const ry = y0 + i * rowH;
-    const isReceived = i === 3;
-    if (isReceived) {
+    if (highlight) {
       doc.rect(boxX - 8, ry - 2, boxW + 8, rowH + 2).fillColor(COLORS.softPurple).fill();
     }
-    doc.font(isReceived ? F.bold : F.regular).fontSize(8).fillColor(COLORS.muted)
+    doc.font(highlight ? F.bold : F.regular).fontSize(8).fillColor(COLORS.muted)
       .text(label, boxX, ry + 3, { width: boxW - 130 });
     doc.font(F.bold).fontSize(8.5).fillColor(color)
       .text(value, boxX + (boxW - 130), ry + 3, { width: 120, align: "right" });
   });
 
-  const invoiceY = y0 + rows.length * rowH + 14;
-  doc.rect(boxX - 8, invoiceY, boxW + 8, 24).fillColor(COLORS.light).fill();
-  doc.rect(boxX - 8, invoiceY, boxW + 8, 24).lineWidth(0.8).strokeColor(COLORS.border).stroke();
-  doc.font(F.regular).fontSize(8).fillColor(COLORS.muted).text("Paid on this invoice", boxX, invoiceY + 7, { width: boxW - 130 });
-  doc.font(F.bold).fontSize(8.5).fillColor(COLORS.ink).text(formatMoney(receipt.amountPaidOnInvoice || 0), boxX + (boxW - 130), invoiceY + 6, { width: 120, align: "right" });
-  doc.font(F.regular).fontSize(8).fillColor(COLORS.muted).text("Balance due on invoice", boxX, invoiceY + 14, { width: boxW - 130 });
-  doc.font(F.bold).fontSize(8.5).fillColor(receipt.balanceDueOnInvoice > 0 ? COLORS.danger : COLORS.success)
-    .text(formatMoney(receipt.balanceDueOnInvoice || 0), boxX + (boxW - 130), invoiceY + 13, { width: 120, align: "right" });
-
-  doc.y = invoiceY + 24 + SECTION_GAP;
+  doc.y = y0 + totalH + SECTION_GAP;
 };
 
 const drawPaymentDetails = (doc, receipt) => {
@@ -376,11 +392,10 @@ const drawPaymentDetails = (doc, receipt) => {
     ["Payment Method", String(receipt.paymentMethod || "other").toUpperCase().replace(/_/g, " ")],
     ["Transaction ID / UTR", receipt.transactionId || "—"],
     ["Payment Date", formatDate(receipt.paidOn)],
-    ["Payment Time", formatDateTime(receipt.paidOn).split(",")[1] || "—"],
     ["Payment Status", String(receipt.paymentStatus || "paid").toUpperCase()],
   ];
-  const rowH = 17;
-  const totalH = rows.length * rowH + 8;
+  const rowH = 15;
+  const totalH = rows.length * rowH + 6;
 
   ensureSpace(doc, SECTION_TITLE_HEIGHT + totalH + SECTION_GAP);
   drawSectionTitle(doc, "Payment Details");
@@ -394,24 +409,31 @@ const drawPaymentDetails = (doc, receipt) => {
   doc.y = y0 + totalH + SECTION_GAP;
 };
 
+// Always shown, regardless of the invoice/payment type, so it never implies
+// the whole project is fully paid when this receipt is for a partial payment.
+const PAYMENT_CONFIRMATION_MESSAGE =
+  "Payment received successfully. This receipt confirms the payment transaction recorded by Skyntrix Technologies.";
+
 const drawNotes = (doc, receipt) => {
   const note = (receipt.note || "").trim();
-  if (!note) return;
-  const noteH = doc.font(F.regular).fontSize(8.5).heightOfString(note, { width: CONTENT_WIDTH }) + 16;
-  ensureSpace(doc, SECTION_TITLE_HEIGHT + noteH);
+  const confirmH = doc.font(F.regular).fontSize(8.5).heightOfString(PAYMENT_CONFIRMATION_MESSAGE, { width: CONTENT_WIDTH });
+  const noteGap = note ? 6 : 0;
+  const noteH = note ? doc.font(F.regular).fontSize(8.5).heightOfString(note, { width: CONTENT_WIDTH }) : 0;
+  const totalH = confirmH + noteGap + noteH;
+
+  ensureSpace(doc, SECTION_TITLE_HEIGHT + totalH + SECTION_GAP);
   drawSectionTitle(doc, "Notes");
-  doc.font(F.regular).fontSize(8.5).fillColor(COLORS.muted).text(note, MARGIN, doc.y, { width: CONTENT_WIDTH, lineGap: 2 });
-  doc.y += noteH;
+  const y0 = doc.y;
+  doc.font(F.regular).fontSize(8.5).fillColor(COLORS.muted).text(PAYMENT_CONFIRMATION_MESSAGE, MARGIN, y0, { width: CONTENT_WIDTH, lineGap: 2 });
+  if (note) {
+    doc.font(F.regular).fontSize(8.5).fillColor(COLORS.muted).text(note, MARGIN, y0 + confirmH + noteGap, { width: CONTENT_WIDTH, lineGap: 2 });
+  }
+  doc.y = y0 + totalH + SECTION_GAP;
 };
 
-const drawSealPlaceholder = (doc, x, y) => {
-  const r = 22;
-  doc.circle(x + r, y + r, r).lineWidth(1).dash(3, 3).strokeColor(COLORS.primary).stroke();
-  doc.lineWidth(0).undash();
-  doc.font(F.bold).fontSize(6.5).fillColor(COLORS.primary).text("COMPANY SEAL", x + 6, y + r - 4, { width: 32, align: "center" });
-};
+const SEAL_SIZE = 100;
 
-const drawSignature = (doc, receipt) => {
+const drawSignature = (doc) => {
   const y = doc.y;
   const rightX = PAGE_WIDTH - MARGIN - 190;
   const rightW = 190;
@@ -419,13 +441,18 @@ const drawSignature = (doc, receipt) => {
   // Authorized signature on the right.
   doc.font(F.bold).fontSize(8.5).fillColor(COLORS.ink).text("For Skyntrix Technologies", rightX, y);
   doc.moveTo(rightX, y + 32).lineTo(rightX + rightW, y + 32).lineWidth(1).strokeColor(COLORS.ink).stroke();
-  doc.font(F.bold).fontSize(10).fillColor(COLORS.ink).text(COMPANY.founder, rightX, y + 38);
-  doc.font(F.regular).fontSize(8.5).fillColor(COLORS.muted).text(COMPANY.founderTitle, rightX, y + 52);
+  doc.font(F.regular).fontSize(8).fillColor(COLORS.muted).text("Authorized Signatory", rightX, y + 38);
+  doc.font(F.bold).fontSize(10).fillColor(COLORS.ink).text(`${COMPANY.founder} (${COMPANY.founderTitle})`, rightX, y + 51);
 
-  // Company seal placeholder on the left.
-  drawSealPlaceholder(doc, MARGIN, y);
-  doc.font(F.regular).fontSize(8).fillColor(COLORS.label).text("Received by", MARGIN + 60, y + 12, { width: 120 });
-  doc.font(F.bold).fontSize(9).fillColor(COLORS.ink).text(receipt.generatedByName || "System", MARGIN + 60, y + 24, { width: 120 });
+  // Company seal on the left - the real asset, never stretched (width-only
+  // sizing lets PDFKit scale height proportionally).
+  try {
+    if (fs.existsSync(SEAL_PATH)) {
+      doc.image(SEAL_PATH, MARGIN, y, { width: SEAL_SIZE });
+    }
+  } catch (err) {
+    logger.warn(`[Receipt] seal render skipped: ${err.message}`);
+  }
 
   doc.y = y + SIGNATURE_HEIGHT;
 };
@@ -490,14 +517,14 @@ export const generateReceiptPdf = async (receipt) => {
       doc.y = 148;
 
       drawInfoCard(doc, receipt);
-      drawProject(doc, receipt);
+      drawProjectNote(doc, receipt);
       drawAmountReceived(doc, receipt);
       drawPaymentSummary(doc, receipt);
       drawPaymentDetails(doc, receipt);
       drawNotes(doc, receipt);
 
       ensureSpace(doc, SIGNATURE_HEIGHT);
-      drawSignature(doc, receipt);
+      drawSignature(doc);
 
       const { count: totalPages } = doc.bufferedPageRange();
       for (let i = 0; i < totalPages; i += 1) {
@@ -754,18 +781,18 @@ export const buildReceiptEmailHtml = (receipt) => `
       </div>
       <table style="width:100%;border-collapse:collapse;font-size:13px">
         <tr><td style="text-align:right;color:#6B7280;padding:3px 8px">Project Total</td><td style="text-align:right;padding:3px 8px;width:130px">${formatMoney(receipt.projectTotal)}</td></tr>
-        <tr><td style="text-align:right;color:#6B7280;padding:3px 8px">Invoice Amount</td><td style="text-align:right;padding:3px 8px">${formatMoney(receipt.invoiceAmount)}</td></tr>
         <tr><td style="text-align:right;color:#6B7280;padding:3px 8px">Previous Payments</td><td style="text-align:right;padding:3px 8px">${formatMoney(receipt.previousPayments)}</td></tr>
         <tr style="background:#EDE9FE;font-weight:800"><td style="padding:6px 8px;text-align:right">Amount Received</td><td style="padding:6px 8px;text-align:right;color:#6D28D9">${formatMoney(receipt.amountReceived)}</td></tr>
-        <tr><td style="text-align:right;color:#059669;font-weight:700;padding:3px 8px">Total Paid Till Date</td><td style="text-align:right;padding:3px 8px;color:#059669;font-weight:700">${formatMoney(receipt.totalPaidTillDate)}</td></tr>
-        <tr><td style="text-align:right;font-weight:700;padding:3px 8px">Remaining Balance</td><td style="text-align:right;font-weight:700;padding:3px 8px;color:${Number(receipt.remainingBalance) > 0 ? "#DC2626" : "#059669"}">${formatMoney(receipt.remainingBalance)}</td></tr>
+        <tr><td style="text-align:right;color:#059669;font-weight:700;padding:3px 8px">Total Paid</td><td style="text-align:right;padding:3px 8px;color:#059669;font-weight:700">${formatMoney(receipt.totalPaidTillDate)}</td></tr>
+        <tr style="background:#EDE9FE;font-weight:800"><td style="text-align:right;padding:6px 8px">Remaining Balance</td><td style="text-align:right;padding:6px 8px;color:${Number(receipt.remainingBalance) > 0 ? "#DC2626" : "#059669"}">${formatMoney(receipt.remainingBalance)}</td></tr>
       </table>
       <table style="width:100%;margin-top:16px;font-size:13px;border-top:1px solid #E5E7EB">
         <tr><td style="padding:3px 8px;color:#6B7280;width:180px">Payment Method</td><td style="padding:3px 8px;font-weight:600">${escHtml(String(receipt.paymentMethod || "other").replace(/_/g, " "))}</td></tr>
-        <tr><td style="padding:3px 8px;color:#6B7280">Transaction ID / UTR</td><td style="padding:3px 8px;font-weight:600">${escHtml(receipt.transactionId || "—")}</td></tr>
-        <tr><td style="padding:3px 8px;color:#6B7280">Payment Date &amp; Time</td><td style="padding:3px 8px;font-weight:600">${escHtml(receipt.paidOn ? formatDate(receipt.paidOn) : "—")}</td></tr>
+        ${receipt.transactionId ? `<tr><td style="padding:3px 8px;color:#6B7280">Transaction ID / UTR</td><td style="padding:3px 8px;font-weight:600">${escHtml(receipt.transactionId)}</td></tr>` : ""}
+        <tr><td style="padding:3px 8px;color:#6B7280">Payment Date</td><td style="padding:3px 8px;font-weight:600">${escHtml(receipt.paidOn ? formatDate(receipt.paidOn) : "—")}</td></tr>
         <tr><td style="padding:3px 8px;color:#6B7280">Payment Status</td><td style="padding:3px 8px;font-weight:600;color:#059669">PAID</td></tr>
       </table>
+      <p style="color:#6B7280;font-size:12px;margin-top:14px">Payment received successfully. This receipt confirms the payment transaction recorded by Skyntrix Technologies.</p>
       ${receipt.note ? `<p style="color:#6B7280;font-size:12px;margin-top:14px">${escHtml(receipt.note)}</p>` : ""}
       <p style="border-top:1px solid #E5E7EB;padding-top:12px;font-size:12px;color:#6B7280">This is a computer-generated payment receipt from Skyntrix Technologies.</p>
       <p style="text-align:right;margin-top:18px;font-size:13px">For Skyntrix Technologies<br/><strong>Senthil Kumar</strong><br/><span style="color:#6B7280">Founder</span></p>
