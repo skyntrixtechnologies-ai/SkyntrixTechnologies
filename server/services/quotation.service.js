@@ -775,13 +775,22 @@ const drawSignature = (doc) => {
   doc.y = y + boxH + 6;
 };
 
+// Gap between the bottom of the signature block and the footer band when the
+// footer floats up to meet it (last page only - see drawFooter).
+const FOOTER_FLOAT_GAP = 24;
+
 /**
  * Bottom footer band. Drawn once per page AFTER all content is laid out so the
  * total page count is known and "Page X of Y" can be rendered. Uses fixed
- * coordinates so the footer always sits at the bottom of the page.
+ * coordinates so the footer always sits at the bottom of the page, EXCEPT on
+ * the last page: when `floatAboveY` is given (the y where the signature block
+ * ended), the footer rises to sit directly below it instead of leaving the
+ * rest of an otherwise near-empty final page blank. It never drops lower than
+ * the normal fixed position, so a fully-packed last page looks identical to
+ * every other page.
  */
-const drawFooter = (doc, pageIndex, totalPages) => {
-  const y = PAGE_HEIGHT - 52;
+const drawFooter = (doc, pageIndex, totalPages, floatAboveY) => {
+  const y = floatAboveY != null ? Math.min(PAGE_HEIGHT - 52, floatAboveY + FOOTER_FLOAT_GAP) : PAGE_HEIGHT - 52;
   doc.rect(0, y - 12, PAGE_WIDTH, 46).fillColor(COLORS.navy).fill();
   doc.rect(0, y - 12, PAGE_WIDTH, 3).fillColor(COLORS.primary).fill();
   // lineBreak:false AND no width -> bypasses the LineWrapper entirely. A width
@@ -854,6 +863,7 @@ export const generateQuotationPdf = async (quotation) => {
       drawTerms(doc, quotation, milestones);
       ensureSpace(doc, SIGNATURE_HEIGHT);
       drawSignature(doc);
+      const signatureEndY = doc.y;
 
       // Footers (and, where relevant, the accepted/declined stamp) are drawn
       // after all content is laid out so the total page count is known and
@@ -867,7 +877,7 @@ export const generateQuotationPdf = async (quotation) => {
       for (let i = 0; i < totalPages; i += 1) {
         doc.switchToPage(i);
         if (stamp) drawWatermark(doc, stamp.text, stamp.color);
-        drawFooter(doc, i + 1, totalPages);
+        drawFooter(doc, i + 1, totalPages, i === totalPages - 1 ? signatureEndY : undefined);
       }
       doc.switchToPage(totalPages - 1);
 
