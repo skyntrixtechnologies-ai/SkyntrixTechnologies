@@ -14,7 +14,6 @@ import {
   formatMoney,
   formatDate,
   LOGO_PATH,
-  MILESTONE_SPLIT,
 } from "./quotation.service.js";
 import {
   normalizeMobileNumber,
@@ -92,15 +91,6 @@ const CONTENT_TOP = 182;
 const CARD_PAD = 16;
 const ROW_GAP = 7;
 
-/** Human-readable label for what portion of the project this invoice bills. */
-const INVOICE_TYPE_LABEL = {
-  advance: `${Math.round(MILESTONE_SPLIT.advance * 100)}% Advance Payment`,
-  partial: `${Math.round(MILESTONE_SPLIT.development * 100)}% Development Milestone`,
-  final: `${Math.round(MILESTONE_SPLIT.final * 100)}% Final Payment`,
-  full: "Full Payment",
-  custom: "Custom Payment",
-};
-
 /**
  * Terms & Conditions, structured the same way as the quotation PDF
  * (buildQuotationTerms in quotation.service.js): a heading plus paragraph/
@@ -108,87 +98,80 @@ const INVOICE_TYPE_LABEL = {
  * the quotation's milestone split and legal sections so a client sees
  * consistent terms across the quotation and every invoice issued against it.
  */
-const buildInvoiceTerms = (invoice) => {
-  const milestoneLabel = INVOICE_TYPE_LABEL[invoice.type] || INVOICE_TYPE_LABEL.full;
-  const hasDomainItem = (invoice.items || []).some((it) =>
-    /domain|hosting/i.test(`${it.name || ""} ${it.description || ""}`)
-  );
-  const dueText = invoice.dueDate
-    ? `Payment for this invoice is due by ${formatDate(invoice.dueDate)}.`
-    : "Payment for this invoice is due within 7 days of the invoice date unless otherwise agreed.";
-
-  return [
-    {
-      heading: "1. Invoice Summary",
-      items: [
-        { type: "para", text: `This invoice bills the ${milestoneLabel} for the project, calculated against the total project cost of ${formatMoney(invoice.projectTotal || invoice.totalAmount)}.` },
-      ],
-    },
-    {
-      heading: "2. Payment Milestones",
-      items: [
-        { type: "para", text: "Where this invoice is part of a larger project, payment is collected in three fixed milestones calculated on the total project cost, due regardless of whether revisions are requested:" },
-        { type: "bullet", text: `${Math.round(MILESTONE_SPLIT.advance * 100)}% Advance - due to commence the project.` },
-        { type: "bullet", text: `${Math.round(MILESTONE_SPLIT.development * 100)}% Development Milestone - due once the development/review stage is reached.` },
-        { type: "bullet", text: `${Math.round(MILESTONE_SPLIT.final * 100)}% Final Payment - due before final delivery, deployment, or handover.` },
-      ],
-    },
-    {
-      heading: "3. Payment Due Date",
-      items: [{ type: "para", text: dueText }],
-    },
-    {
-      heading: "4. Client Responsibilities",
-      items: [
-        { type: "para", text: "The client is responsible for providing all required content, materials, feedback, approvals, and confirmations within the agreed timeline. Delays here may affect the delivery timeline." },
-      ],
-    },
-    {
-      heading: "5. Additional Requirements",
-      items: [
-        { type: "para", text: "Any additional features, modifications, or requirements outside the originally agreed project scope will be charged separately." },
-      ],
-    },
-    {
-      heading: "6. Third-Party Charges",
-      items: [
-        { type: "para", text: "Domain, hosting, payment gateway, API, SMS, email, and other third-party service charges are not included unless specifically itemized on this invoice, and are otherwise borne by the client." },
-      ],
-    },
-    {
-      heading: "7. Revisions Policy",
-      items: [
-        { type: "para", text: "Minor revisions within the agreed project scope are included during the development and review stage. Major design changes, new requirements, or revisions beyond the agreed scope may incur additional charges and do not change the payment milestones above." },
-      ],
-    },
-    {
-      heading: "8. Cancellation and Refund Policy",
-      items: [
-        { type: "para", text: "Once project development has commenced, the advance payment is non-refundable. If the client discontinues the project after development has started, any amount paid beyond the advance, less the cost of work completed up to the cancellation date, will be refunded." },
-      ],
-    },
-    {
-      heading: "9. Final Delivery and Ownership",
-      items: [
-        { type: "para", text: "Final project files, source code, and deployment will be provided only after the final payment has been settled. Ownership and handover of project assets are completed upon receipt of the full project payment." },
-      ],
-    },
-    {
-      heading: "10. Bug Fixing and Technical Support",
-      items: [
-        { type: "para", text: "Bug fixes arising from the original build are covered free of charge for 30 days after final delivery. Beyond that period, ongoing technical support and maintenance are optional and charged separately unless specifically included in the originating quotation." },
-      ],
-    },
-    {
-      heading: "11. Domain and Hosting Renewal",
-      items: [
-        hasDomainItem
-          ? { type: "para", text: "Where domain registration and/or hosting are itemized on this invoice, they cover the first year from the date of purchase. Renewal in subsequent years is the client's responsibility unless covered under an active maintenance plan." }
-          : { type: "para", text: "This invoice does not include domain registration or hosting. Where the client arranges these separately, their ongoing renewal remains the client's responsibility unless covered under an active maintenance plan." },
-      ],
-    },
-  ];
-};
+const buildInvoiceTerms = () => [
+  {
+    heading: "1. Payment Due Date",
+    items: [
+      { type: "para", text: "Payment must be made within the due date mentioned on this invoice. Any outstanding balance must be settled within the agreed payment period." },
+    ],
+  },
+  {
+    heading: "2. Payment Methods",
+    items: [
+      { type: "para", text: "Payments must be made through the officially shared bank account, UPI ID, or other approved payment methods of SKYNTRIX TECHNOLOGIES." },
+    ],
+  },
+  {
+    heading: "3. Advance Payments",
+    items: [
+      { type: "para", text: "Advance payments made towards projects, services, or software development are subject to the agreed project terms and conditions." },
+    ],
+  },
+  {
+    heading: "4. Late Payments",
+    items: [
+      { type: "para", text: "Delayed payments may result in suspension of ongoing services, project activities, technical support, or delivery until the outstanding amount is cleared." },
+    ],
+  },
+  {
+    heading: "5. Non-Refundable Payments",
+    items: [
+      { type: "para", text: "Payments for completed services, delivered work, and utilized resources are non-refundable, except where otherwise agreed in writing." },
+    ],
+  },
+  {
+    heading: "6. Additional Charges",
+    items: [
+      { type: "para", text: "Any additional services, modifications, features, third-party integrations, or requirements not included in the original agreement will be charged separately." },
+    ],
+  },
+  {
+    heading: "7. Third-Party Expenses",
+    items: [
+      { type: "para", text: "Domain registration, hosting, software subscriptions, API usage, payment gateway fees, SMS, email services, and other external charges are payable by the client unless specifically included in the invoice." },
+    ],
+  },
+  {
+    heading: "8. Service Delivery",
+    items: [
+      { type: "para", text: "Services and deliverables will be provided according to the agreed scope, timeline, and payment conditions." },
+    ],
+  },
+  {
+    heading: "9. Warranty & Technical Support",
+    items: [
+      { type: "para", text: "Bug fixes and technical support, if applicable, will be provided according to the agreed project terms or maintenance plan. New features and major modifications are chargeable." },
+    ],
+  },
+  {
+    heading: "10. Payment Confirmation",
+    items: [
+      { type: "para", text: "Payments will be considered complete only after successful receipt and verification by SKYNTRIX TECHNOLOGIES." },
+    ],
+  },
+  {
+    heading: "11. Invoice Disputes",
+    items: [
+      { type: "para", text: "Any discrepancies or concerns regarding this invoice must be communicated within 7 days from the invoice date." },
+    ],
+  },
+  {
+    heading: "12. Acceptance of Terms",
+    items: [
+      { type: "para", text: "Making payment against this invoice indicates acceptance of the applicable payment and service terms agreed between both parties." },
+    ],
+  },
+];
 
 // ---------------------------------------------------------------------------
 // Numbering & finance
@@ -430,18 +413,10 @@ const drawHeader = (doc, invoice) => {
   doc.font(F.regular).fontSize(8.5).fillColor("#A5B4FC")
     .text(`Due: ${formatDate(invoice.dueDate)}`, rightX, 73, { width: 210, align: "right" });
 
-  const statusCfg = {
-    paid: { bg: "#064E3B", fg: "#6EE7B7" },
-    overdue: { bg: "#7F1D1D", fg: "#FCA5A5" },
-    partial: { bg: "#8A00F5", fg: "#F3E8FF" },
-    pending: { bg: "#1E293B", fg: "#FDE68A" },
-  };
-  const cfg = statusCfg[invoice.paymentStatus] || statusCfg.pending;
-  const statusText = `STATUS: ${String(invoice.paymentStatus || "pending").toUpperCase()}`;
-  const pillW = doc.font(F.semibold).fontSize(7.5).widthOfString(statusText, { characterSpacing: 0.6 }) + 18;
-  doc.roundedRect(W - MARGIN - pillW, 97, pillW, 15, 7.5).fillColor(cfg.bg).fill();
-  doc.font(F.semibold).fontSize(7.5).fillColor(cfg.fg)
-    .text(statusText, W - MARGIN - pillW + 9, 99.5, { width: pillW - 18, align: "center", characterSpacing: 0.6 });
+  if (COMPANY.udyamNumber) {
+    doc.font(F.regular).fontSize(7.5).fillColor("#A5B4FC")
+      .text(`Udyam Reg: ${COMPANY.udyamNumber}`, rightX, 97, { width: 210, align: "right" });
+  }
 };
 
 const formatMobileDisplay = (value) => {
@@ -833,6 +808,9 @@ const drawTermItem = (doc, item) => {
 };
 
 const drawTerms = (doc, invoice) => {
+  // Always start Terms & Conditions on a fresh page rather than wherever the
+  // preceding content happens to leave off (matches quotation.service.js).
+  doc.addPage();
   drawSectionTitle(doc, "Terms & Conditions");
   const customTerms = (invoice.terms || "").trim();
   if (customTerms) {
@@ -852,6 +830,12 @@ const drawTerms = (doc, invoice) => {
     term.items.forEach((item) => drawTermItem(doc, item));
     doc.y += TERM_GAP;
   });
+
+  const thankYou = "Thank you for choosing Skyntrix Technologies.";
+  const thankYouH = doc.font(F.semibold).fontSize(TERM_BODY_FONT).heightOfString(thankYou, { width: CONTENT_WIDTH });
+  ensureSpace(doc, thankYouH + 2);
+  doc.font(F.semibold).fontSize(TERM_BODY_FONT).fillColor(COLORS.ink).text(thankYou, MARGIN, doc.y, { width: CONTENT_WIDTH });
+  doc.y += thankYouH + 2;
 };
 
 /**

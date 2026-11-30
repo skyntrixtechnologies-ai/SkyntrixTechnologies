@@ -341,9 +341,19 @@ export const listQuotations = asyncHandler(async (req, res) => {
 });
 
 export const getQuotation = asyncHandler(async (req, res) => {
-  const doc = await Quotation.findById(req.params.id).lean();
+  const doc = await Quotation.findById(req.params.id);
   if (!doc) throw ApiError.notFound("Quotation not found");
-  return ApiResponse.ok(res, "Quotation fetched", doc);
+
+  // Refresh the stored PDF whenever a quotation is opened so the admin's
+  // preview/download links always reflect the latest PDF template, not
+  // whichever version was on disk when it was first generated.
+  try {
+    await ensureQuotationPdf(doc, { force: true });
+  } catch (err) {
+    logger.warn(`[Quotation] could not refresh PDF for ${doc.quotationNumber}: ${err.message}`);
+  }
+
+  return ApiResponse.ok(res, "Quotation fetched", doc.toObject());
 });
 
 export const updateQuotation = asyncHandler(async (req, res) => {
