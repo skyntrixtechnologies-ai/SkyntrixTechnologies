@@ -730,6 +730,10 @@ const drawTermItem = (doc, item) => {
 };
 
 const drawTerms = (doc, quotation, milestones) => {
+  // Always start Terms & Conditions on a fresh page rather than wherever the
+  // Payment Schedule happens to leave off, so the long T&C block reads as its
+  // own self-contained section.
+  doc.addPage();
   drawSectionTitle(doc, "Terms & Conditions");
   buildQuotationTerms(quotation, milestones).forEach((term) => {
     const headingH = doc.font(F.bold).fontSize(TERM_HEADING_FONT).heightOfString(term.heading, { width: CONTENT_WIDTH });
