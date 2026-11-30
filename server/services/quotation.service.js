@@ -470,7 +470,7 @@ const formatMobileDisplay = (value) => {
  */
 const drawInfoCard = (doc, quotation) => {
   const titleH = 28;
-  const rowH = 16;
+  const rowH = 20;
   const rowCount = 4;
   const padY = 12;
   const cardH = titleH + rowCount * rowH + padY;
