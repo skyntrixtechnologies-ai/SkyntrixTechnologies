@@ -812,15 +812,6 @@ const drawTerms = (doc, invoice) => {
   // preceding content happens to leave off (matches quotation.service.js).
   doc.addPage();
   drawSectionTitle(doc, "Terms & Conditions");
-  const customTerms = (invoice.terms || "").trim();
-  if (customTerms) {
-    const th = textH(doc, customTerms, 8.5, F.regular, CONTENT_WIDTH - 18);
-    ensureSpace(doc, th + 4);
-    doc.font(F.regular).fontSize(8.5).fillColor(COLORS.muted)
-      .text(customTerms, MARGIN + 18, doc.y, { width: CONTENT_WIDTH - 18, lineGap: 2 });
-    doc.y += th + 4;
-    return;
-  }
   buildInvoiceTerms(invoice).forEach((term) => {
     const headingH = doc.font(F.semibold).fontSize(TERM_HEADING_FONT).heightOfString(term.heading, { width: CONTENT_WIDTH });
     ensureSpace(doc, headingH + 3);
@@ -1264,7 +1255,7 @@ export const buildInvoiceEmailHtml = (invoice) => {
           <tr><td style="text-align:right;font-weight:700;padding:3px 8px">Balance Due</td><td style="text-align:right;font-weight:700;padding:3px 8px;color:${invoice.balanceDue > 0 ? "#DC2626" : "#16A34A"}">${formatMoney(invoice.balanceDue)}</td></tr>
         </table>
         <p style="color:#5F5868;font-size:12px;margin-top:18px">${escHtml(invoice.notes || "")}</p>
-        <p style="border-top:1px solid #E5E7EB;padding-top:12px;font-size:12px;color:#5F5868">${escHtml(invoice.terms || "") || buildTermsHtml(invoice)}</p>
+        <p style="border-top:1px solid #E5E7EB;padding-top:12px;font-size:12px;color:#5F5868">${buildTermsHtml(invoice)}</p>
         <p style="text-align:right;margin-top:18px;font-size:13px">For Skyntrix Technologies<br/><strong>Senthil Kumar</strong><br/><span style="color:#5F5868">Founder</span></p>
       </div>
       <div style="background:#101526;color:#9CA3AF;font-size:12px;padding:14px 28px;border-radius:0 0 8px 8px">
