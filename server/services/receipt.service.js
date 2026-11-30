@@ -191,13 +191,21 @@ const COLORS = {
 
 const SECTION_TITLE_HEIGHT = 26;
 const SIGNATURE_HEIGHT = 100;
-const SECTION_GAP = 8;
+const SECTION_GAP = 6;
+const NOTE_BOX_PAD = 10;
 
 const ensureSpace = (doc, height) => {
   if (doc.y + height > doc.page.maxY()) {
     doc.addPage();
   }
 };
+
+// Top of the fixed footer band (see drawFooter: y = PAGE_HEIGHT - 52, band
+// starts at y - 12), plus a small gap, used to anchor the Notes section so it
+// always sits immediately above the footer on the receipt page instead of
+// wherever the signature happens to end.
+const FOOTER_TOP_Y = PAGE_HEIGHT - 64;
+const NOTES_FOOTER_GAP = 14;
 
 /**
  * Manually truncate text to fit a width, appending an ellipsis. PDFKit's
@@ -274,8 +282,8 @@ const drawHeader = (doc, receipt) => {
 };
 
 const drawInfoCard = (doc, receipt) => {
-  const titleH = 24;
-  const rowH = 15;
+  const titleH = 22;
+  const rowH = 14;
   const rowCount = 5;
   const padY = 10;
   const cardH = titleH + rowCount * rowH + padY;
@@ -336,7 +344,7 @@ const drawProjectNote = (doc, receipt) => {
 };
 
 const drawAmountReceived = (doc, receipt) => {
-  const boxH = 50;
+  const boxH = 44;
   ensureSpace(doc, SECTION_TITLE_HEIGHT + boxH + SECTION_GAP);
   drawSectionTitle(doc, "Amount Received");
   const y = doc.y;
@@ -344,13 +352,13 @@ const drawAmountReceived = (doc, receipt) => {
   doc.rect(MARGIN, y, CONTENT_WIDTH, boxH).fillColor(COLORS.ink).fill();
   doc.rect(MARGIN, y, CONTENT_WIDTH, 3).fillColor(COLORS.primary).fill();
 
-  doc.font(F.regular).fontSize(8.5).fillColor("#C4B5FD").text("We confirm receipt of the following amount", MARGIN + 18, y + 11, { width: CONTENT_WIDTH - 36 });
-  doc.font(F.bold).fontSize(22).fillColor(COLORS.white)
-    .text(formatMoney(receipt.amountReceived), MARGIN + 18, y + 23, { width: CONTENT_WIDTH - 36 });
+  doc.font(F.regular).fontSize(8.5).fillColor("#C4B5FD").text("We confirm receipt of the following amount", MARGIN + 18, y + 9, { width: CONTENT_WIDTH - 36 });
+  doc.font(F.bold).fontSize(20).fillColor(COLORS.white)
+    .text(formatMoney(receipt.amountReceived), MARGIN + 18, y + 20, { width: CONTENT_WIDTH - 36 });
 
   if (receipt.transactionId) {
     doc.font(F.regular).fontSize(8.5).fillColor("#A5B4FC")
-      .text(`Transaction ID / UTR: ${receipt.transactionId}`, MARGIN + 18, y + boxH - 17, { width: CONTENT_WIDTH - 36, align: "right" });
+      .text(`Transaction ID / UTR: ${receipt.transactionId}`, MARGIN + 18, y + boxH - 16, { width: CONTENT_WIDTH - 36, align: "right" });
   }
 
   doc.y = y + boxH + SECTION_GAP;
@@ -359,7 +367,7 @@ const drawAmountReceived = (doc, receipt) => {
 const drawPaymentSummary = (doc, receipt) => {
   const boxW = 290;
   const boxX = MARGIN + CONTENT_WIDTH - boxW;
-  const rowH = 15;
+  const rowH = 14;
   const rows = [
     ["Project Total", formatMoney(receipt.projectTotal), COLORS.ink],
     ["Previous Payments", formatMoney(receipt.previousPayments || 0), COLORS.ink],
@@ -394,7 +402,7 @@ const drawPaymentDetails = (doc, receipt) => {
     ["Payment Date", formatDate(receipt.paidOn)],
     ["Payment Status", String(receipt.paymentStatus || "paid").toUpperCase()],
   ];
-  const rowH = 15;
+  const rowH = 14;
   const totalH = rows.length * rowH + 6;
 
   ensureSpace(doc, SECTION_TITLE_HEIGHT + totalH + SECTION_GAP);
@@ -414,21 +422,44 @@ const drawPaymentDetails = (doc, receipt) => {
 const PAYMENT_CONFIRMATION_MESSAGE =
   "Payment received successfully. This receipt confirms the payment transaction recorded by Skyntrix Technologies.";
 
+/**
+ * Notes section - anchored immediately above the fixed footer on the receipt
+ * page (instead of trailing wherever the signature happens to end) and set
+ * on a soft purple card so it reads as a distinct block. `ensureSpace` is
+ * still checked first as a safety net: on an unusually long receipt (very
+ * long client/project names, a long custom note) that leaves no room above
+ * the footer, it breaks to a new page rather than clipping or overlapping
+ * the footer/signature.
+ */
 const drawNotes = (doc, receipt) => {
   const note = (receipt.note || "").trim();
-  const confirmH = doc.font(F.regular).fontSize(8.5).heightOfString(PAYMENT_CONFIRMATION_MESSAGE, { width: CONTENT_WIDTH });
+  const innerW = CONTENT_WIDTH - NOTE_BOX_PAD * 2;
+  doc.font(F.regular).fontSize(8.5);
+  const confirmH = doc.heightOfString(PAYMENT_CONFIRMATION_MESSAGE, { width: innerW });
   const noteGap = note ? 6 : 0;
-  const noteH = note ? doc.font(F.regular).fontSize(8.5).heightOfString(note, { width: CONTENT_WIDTH }) : 0;
-  const totalH = confirmH + noteGap + noteH;
+  const noteH = note ? doc.heightOfString(note, { width: innerW }) : 0;
+  const boxH = NOTE_BOX_PAD * 2 + confirmH + noteGap + noteH;
+  const totalH = SECTION_TITLE_HEIGHT + boxH;
 
-  ensureSpace(doc, SECTION_TITLE_HEIGHT + totalH + SECTION_GAP);
+  ensureSpace(doc, totalH);
+  const idealY = FOOTER_TOP_Y - NOTES_FOOTER_GAP - totalH;
+  if (doc.y < idealY) doc.y = idealY;
+
   drawSectionTitle(doc, "Notes");
-  const y0 = doc.y;
-  doc.font(F.regular).fontSize(8.5).fillColor(COLORS.muted).text(PAYMENT_CONFIRMATION_MESSAGE, MARGIN, y0, { width: CONTENT_WIDTH, lineGap: 2 });
+  const y = doc.y;
+  doc.roundedRect(MARGIN, y, CONTENT_WIDTH, boxH, 6).fillColor(COLORS.softPurple).fill();
+  // This box sits deliberately below PDFKit's own page.maxY() (it's anchored
+  // in the footer gap), so an unbounded .text() call would think the line
+  // doesn't fit and silently insert an extra page mid-section. Passing an
+  // explicit `height` makes the wrapper measure against startY+height
+  // instead of page.maxY(), so it never does that here.
+  doc.font(F.regular).fontSize(8.5).fillColor(COLORS.ink)
+    .text(PAYMENT_CONFIRMATION_MESSAGE, MARGIN + NOTE_BOX_PAD, y + NOTE_BOX_PAD, { width: innerW, height: confirmH + 2, lineGap: 2 });
   if (note) {
-    doc.font(F.regular).fontSize(8.5).fillColor(COLORS.muted).text(note, MARGIN, y0 + confirmH + noteGap, { width: CONTENT_WIDTH, lineGap: 2 });
+    doc.font(F.regular).fontSize(8.5).fillColor(COLORS.muted)
+      .text(note, MARGIN + NOTE_BOX_PAD, y + NOTE_BOX_PAD + confirmH + noteGap, { width: innerW, height: noteH + 2, lineGap: 2 });
   }
-  doc.y = y0 + totalH + SECTION_GAP;
+  doc.y = y + boxH + SECTION_GAP;
 };
 
 const SEAL_SIZE = 100;
@@ -455,6 +486,36 @@ const drawSignature = (doc) => {
   }
 
   doc.y = y + SIGNATURE_HEIGHT;
+};
+
+// Receipt-specific terms only - never the quotation/invoice project terms.
+const RECEIPT_TERMS = [
+  "This receipt acknowledges the payment received by Skyntrix Technologies.",
+  "If the amount received is less than the total invoice amount, the remaining balance must be paid according to the agreed payment schedule.",
+  "Payments are non-refundable once the agreed work or service has commenced, except where otherwise agreed in writing or required by applicable law.",
+  "This receipt is valid only for the payment transaction mentioned in this document.",
+  "This receipt must be read along with its corresponding invoice.",
+  "Please contact Skyntrix Technologies if you notice any discrepancy in the payment details.",
+];
+
+/**
+ * Terms & Conditions always starts on its own fresh page (never sharing the
+ * receipt page), so a hard page break comes first. Long content simply flows
+ * onto further pages via the normal ensureSpace page-break on each item.
+ */
+const drawReceiptTerms = (doc) => {
+  doc.addPage();
+  drawSectionTitle(doc, "Terms & Conditions");
+  const numW = 18;
+  const textW = CONTENT_WIDTH - numW;
+  RECEIPT_TERMS.forEach((text, i) => {
+    const itemH = doc.font(F.regular).fontSize(9).heightOfString(text, { width: textW });
+    ensureSpace(doc, itemH + 10);
+    const y = doc.y;
+    doc.font(F.bold).fontSize(9).fillColor(COLORS.primary).text(`${i + 1}.`, MARGIN, y, { width: numW, lineBreak: false });
+    doc.font(F.regular).fontSize(9).fillColor(COLORS.muted).text(text, MARGIN + numW, y, { width: textW, lineGap: 2 });
+    doc.y = y + itemH + 10;
+  });
 };
 
 /**
@@ -521,10 +582,14 @@ export const generateReceiptPdf = async (receipt) => {
       drawAmountReceived(doc, receipt);
       drawPaymentSummary(doc, receipt);
       drawPaymentDetails(doc, receipt);
-      drawNotes(doc, receipt);
 
       ensureSpace(doc, SIGNATURE_HEIGHT);
       drawSignature(doc);
+
+      // Notes is anchored above the fixed footer (see drawNotes), then Terms
+      // & Conditions always starts on its own fresh page after it.
+      drawNotes(doc, receipt);
+      drawReceiptTerms(doc);
 
       const { count: totalPages } = doc.bufferedPageRange();
       for (let i = 0; i < totalPages; i += 1) {
