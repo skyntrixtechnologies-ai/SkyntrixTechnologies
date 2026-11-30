@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useForm, useFieldArray } from "react-hook-form";
-import { FaArrowLeft, FaSave, FaPaperPlane, FaUndoAlt, FaPlus, FaTrash, FaLink } from "react-icons/fa";
+import { FaArrowLeft, FaSave, FaPaperPlane, FaUndoAlt, FaPlus, FaTrash, FaLink, FaSearch } from "react-icons/fa";
 import { adminGet, adminPost, adminPut } from "../../api";
 import { useToast } from "../../Toast";
 import { Button, Field, Input, Loading, PageHeader, Select, Textarea } from "../../components/Ui";
@@ -27,6 +27,8 @@ const DEFAULT_VALUES = {
   mobile: "",
   email: "",
   billingAddress: "",
+  billingState: "",
+  billingPinCode: "",
   gstin: "",
   projectName: "",
   projectDescription: "",
@@ -47,6 +49,8 @@ export default function CreateInvoice() {
   const isEdit = Boolean(id);
   const [searchParams] = useSearchParams();
   const quotationParam = searchParams.get("quotationId") || "";
+  const leadIdParam = searchParams.get("leadId") || "";
+  const contactIdParam = searchParams.get("contactId") || "";
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -66,6 +70,11 @@ export default function CreateInvoice() {
   const [channel, setChannel] = useState("whatsapp");
   const [sending, setSending] = useState(false);
   const [loadedInvoice, setLoadedInvoice] = useState(null);
+  const [contactId, setContactId] = useState(contactIdParam || "");
+  const [contactSearch, setContactSearch] = useState("");
+  const [contactResults, setContactResults] = useState([]);
+  const [contactSearchLoading, setContactSearchLoading] = useState(false);
+  const skipNextContactSearch = useRef(false);
 
   const items = watch("items") || [];
   const discount = watch("discount");
@@ -100,6 +109,7 @@ export default function CreateInvoice() {
         const res = await adminGet(`/invoices/${id}`);
         const d = res.data || {};
         setLoadedInvoice(d);
+        setContactId(d.contactId || "");
         reset({
           quotationId: d.quotationId || "",
           clientName: d.clientName || "",
@@ -107,6 +117,8 @@ export default function CreateInvoice() {
           mobile: d.mobile ? normalizeMobileNumber(d.mobile)?.slice(2) || d.mobile : "",
           email: d.email || "",
           billingAddress: d.billingAddress || "",
+          billingState: d.billingState || "",
+          billingPinCode: d.billingPinCode || "",
           gstin: d.gstin || "",
           projectName: d.projectName || "",
           projectDescription: d.projectDescription || "",
@@ -154,6 +166,7 @@ export default function CreateInvoice() {
       const summary = data.summary || {};
       const isFirstInvoice = (data.existing || []).length === 0;
       const current = getValues();
+      setContactId(q.contactId || "");
       const type = (isEdit ? current.type : data.suggestedTypes?.[0]) || "full";
 
       const servicesItems = (q.services || []).map((s) => ({
@@ -213,13 +226,95 @@ export default function CreateInvoice() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quotationParam]);
 
+  // Prefill client details from a lead (?leadId=...), e.g. launched from the pipeline.
+  useEffect(() => {
+    if (!leadIdParam || isEdit || quotationParam) return;
+    (async () => {
+      try {
+        const res = await adminGet(`/leads/admin/${leadIdParam}`);
+        const d = res.data || {};
+        reset((current) => ({
+          ...current,
+          clientName: d.name || "",
+          businessName: d.company || "",
+          mobile: d.phone ? (normalizeMobileNumber(d.phone)?.slice(2) || d.phone) : "",
+          email: d.email || "",
+        }));
+        toast.info("Lead details pre-filled");
+      } catch (e) {
+        toast.error(e.message);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leadIdParam]);
+
+  /** Fill client fields from a lead contact record - used by both the URL prefill and the inline search picker. */
+  const applyContact = (d) => {
+    setContactId(d._id || "");
+    reset((current) => ({
+      ...current,
+      clientName: d.contactPerson || d.businessName || "",
+      businessName: d.businessName || "",
+      mobile: d.mobileNumber ? (normalizeMobileNumber(d.mobileNumber)?.slice(2) || d.mobileNumber) : "",
+      email: d.email || "",
+    }));
+    setContactResults([]);
+    skipNextContactSearch.current = true;
+    setContactSearch(d.businessName || d.contactPerson || "");
+  };
+
+  // Prefill client details from a lead contact (?contactId=...), e.g. launched from the contact profile.
+  useEffect(() => {
+    if (!contactIdParam || isEdit || quotationParam) return;
+    (async () => {
+      try {
+        const res = await adminGet(`/lead-contacts/${contactIdParam}`);
+        applyContact(res.data || {});
+        toast.info(`Contact details pre-filled for ${res.data?.businessName || "the client"}`);
+      } catch (e) {
+        toast.error(e.message);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contactIdParam]);
+
+  // Live "select existing client" search - only when no quotation/lead/contact
+  // has already filled the form from the URL.
+  useEffect(() => {
+    if (skipNextContactSearch.current) {
+      skipNextContactSearch.current = false;
+      return undefined;
+    }
+    if (!contactSearch.trim() || contactSearch.trim().length < 2) {
+      setContactResults([]);
+      return undefined;
+    }
+    let cancelled = false;
+    setContactSearchLoading(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await adminGet("/lead-contacts", { search: contactSearch.trim(), limit: 6 });
+        if (!cancelled) setContactResults(res.data || []);
+      } catch {
+        if (!cancelled) setContactResults([]);
+      } finally {
+        if (!cancelled) setContactSearchLoading(false);
+      }
+    }, 350);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [contactSearch]);
+
   const buildPayload = (values) => ({
     quotationId: values.quotationId || undefined,
+    leadId: leadIdParam || undefined,
+    contactId: contactId || undefined,
     clientName: values.clientName.trim(),
     businessName: values.businessName.trim() || undefined,
     mobile: normalizeMobileNumber(values.mobile) || values.mobile,
     email: values.email.trim() || undefined,
     billingAddress: values.billingAddress.trim() || undefined,
+    billingState: values.billingState.trim() || undefined,
+    billingPinCode: values.billingPinCode.trim() || undefined,
     gstin: values.gstin.trim().toUpperCase() || undefined,
     projectName: values.projectName.trim(),
     projectDescription: values.projectDescription.trim() || undefined,
@@ -461,7 +556,42 @@ export default function CreateInvoice() {
 
         {/* Client details */}
         <div className="card p-5">
-          <h2 className="mb-4 font-display text-sm font-bold uppercase tracking-wide text-ink/60">Client details</h2>
+          <h2 className="mb-1 font-display text-sm font-bold uppercase tracking-wide text-ink/60">Client details</h2>
+          <p className="mb-4 text-xs text-ink/40">Search an existing contact to fill the fields below, or enter a new client directly.</p>
+
+          <div className="relative mb-4">
+            <Field label="Select Existing Client">
+              <div className="relative">
+                <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink/30" />
+                <Input
+                  className="pl-9"
+                  placeholder="Search by name, business or mobile..."
+                  value={contactSearch}
+                  onChange={(e) => setContactSearch(e.target.value)}
+                />
+              </div>
+            </Field>
+            {(contactSearchLoading || contactResults.length > 0) && (
+              <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-xl border border-base bg-white shadow-elevated">
+                {contactSearchLoading ? (
+                  <div className="px-4 py-3 text-sm text-ink/40">Searching...</div>
+                ) : (
+                  contactResults.map((c) => (
+                    <button
+                      key={c._id}
+                      type="button"
+                      onClick={() => applyContact(c)}
+                      className="flex w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left text-sm transition-colors hover:bg-base/60"
+                    >
+                      <span className="font-semibold text-ink">{c.contactPerson || c.businessName}</span>
+                      <span className="text-xs text-ink/45">{c.businessName}{c.mobileNumber ? ` · ${c.mobileNumber}` : ""}</span>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Client Name" required error={errors.clientName?.message}>
               <Input placeholder="e.g. Mr. Arun Kumar" {...register("clientName", { required: "Client name is required", maxLength: { value: 200, message: "Max 200 characters" } })} />
@@ -479,7 +609,13 @@ export default function CreateInvoice() {
               <Input type="email" placeholder="client@business.com" {...register("email", { pattern: { value: /^\S+@\S+\.\S+$/, message: "Enter a valid email address" } })} />
             </Field>
             <Field label="Billing Address" error={errors.billingAddress?.message}>
-              <Input placeholder="Address, city, pincode" {...register("billingAddress", { maxLength: { value: 1000, message: "Max 1000 characters" } })} />
+              <Input placeholder="Address, city" {...register("billingAddress", { maxLength: { value: 1000, message: "Max 1000 characters" } })} />
+            </Field>
+            <Field label="State" error={errors.billingState?.message}>
+              <Input placeholder="e.g. Tamil Nadu" {...register("billingState", { maxLength: { value: 100, message: "Max 100 characters" } })} />
+            </Field>
+            <Field label="PIN Code" error={errors.billingPinCode?.message}>
+              <Input placeholder="e.g. 625001" {...register("billingPinCode", { maxLength: { value: 12, message: "Max 12 characters" } })} />
             </Field>
             <Field label="GSTIN" error={errors.gstin?.message}>
               <Input placeholder="e.g. 33ABCDE1234F1Z5" {...register("gstin", { maxLength: { value: 20, message: "Max 20 characters" } })} />

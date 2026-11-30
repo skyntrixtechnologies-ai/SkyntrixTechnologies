@@ -76,6 +76,19 @@ export const COMPANY = {
   address: "Madurai, Tamil Nadu, India",
   founder: "Senthil Kumar",
   founderTitle: "Founder",
+  udyamNumber: "UDYAM-TN-12-0210363",
+  // Left blank on purpose - fill in the real account details here when ready.
+  // The invoice PDF's Payment Instructions box only renders once bankName and
+  // accountNumber are both set, so leaving these empty is safe (no section
+  // with fabricated/blank data is ever shown).
+  bankDetails: {
+    accountName: "",
+    accountNumber: "",
+    ifsc: "",
+    bankName: "",
+    branch: "",
+    upiId: "",
+  },
 };
 
 /**
@@ -139,15 +152,22 @@ const PAGE_HEIGHT = 841.89;
 const MARGIN = 45;
 const CONTENT_WIDTH = PAGE_WIDTH - MARGIN * 2;
 
+// Canonical Skyntrix brand tokens - same hex values as client/tailwind.config.js
+// (primary/secondary/muted/ink/base) so every generated PDF matches the live
+// site's brand exactly instead of a generic placeholder purple.
 const COLORS = {
-  ink: "#0B1120",
-  primary: "#6D28D9",
-  muted: "#6B7280",
+  navy: "#101526", // header/footer background only - never used for text
+  ink: "#17121F", // body/heading text
+  primary: "#7200F5",
+  muted: "#5F5868",
   border: "#E5E7EB",
-  light: "#F8FAFC",
+  light: "#F5F3FA",
   white: "#FFFFFF",
   softPurple: "#EDE9FE",
   label: "#9CA3AF",
+  success: "#16A34A",
+  warning: "#F59E0B",
+  danger: "#DC2626",
 };
 
 export const formatMoney = (value) => `Rs. ${Number(value || 0).toLocaleString("en-IN")}`;
@@ -163,6 +183,29 @@ const addDays = (value, days) => {
   const d = new Date(value || new Date());
   d.setDate(d.getDate() + (Number(days) || 0));
   return d;
+};
+
+/**
+ * Manually truncate a string to fit maxWidth, appending an ellipsis when it
+ * doesn't. PDFKit's own `ellipsis` option only takes effect when `lineBreak`
+ * is left at its default (true); combined with `lineBreak: false` it is
+ * silently ignored and the string wraps onto a second line instead of
+ * truncating - overlapping whatever is drawn directly below it. Pre-measuring
+ * here guarantees a single line regardless of that interaction.
+ */
+const truncateToWidth = (doc, text, font, size, maxWidth) => {
+  doc.font(font).fontSize(size);
+  const str = String(text ?? "");
+  if (doc.widthOfString(str) <= maxWidth) return str;
+  const ellipsis = "…";
+  let lo = 0;
+  let hi = str.length;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (doc.widthOfString(str.slice(0, mid) + ellipsis) <= maxWidth) lo = mid;
+    else hi = mid - 1;
+  }
+  return str.slice(0, lo) + ellipsis;
 };
 
 // Layout metrics (pt). Everything is derived from these so spacing stays
@@ -387,7 +430,7 @@ const drawSectionTitle = (doc, title) => {
 };
 
 const drawHeader = (doc, quotation) => {
-  doc.rect(0, 0, PAGE_WIDTH, 116).fillColor(COLORS.ink).fill();
+  doc.rect(0, 0, PAGE_WIDTH, 116).fillColor(COLORS.navy).fill();
   doc.rect(0, 116, PAGE_WIDTH, 4).fillColor(COLORS.primary).fill();
 
   try {
@@ -405,16 +448,10 @@ const drawHeader = (doc, quotation) => {
   doc.font(F.bold).fontSize(9).fillColor("#E9D5FF").text(`No: ${quotation.quotationNumber}`, 340, 50, { width: 210, align: "right" });
   doc.font(F.regular).fontSize(8.5).fillColor("#A5B4FC").text(`Date: ${formatDate(quotation.createdAt || new Date())}`, 340, 66, { width: 210, align: "right" });
 
-  const pillCfg = {
-    accepted: { bg: "#064E3B", fg: "#6EE7B7", text: "ACCEPTED" },
-    rejected: { bg: "#7F1D1D", fg: "#FCA5A5", text: "DECLINED" },
-    pending: { bg: "#1E293B", fg: "#FDE68A", text: "AWAITING REVIEW" },
-  };
-  const cfg = pillCfg[quotation.acceptanceStatus] || pillCfg.pending;
-  const pillW = doc.font(F.semibold).fontSize(7.5).widthOfString(cfg.text, { characterSpacing: 0.6 }) + 18;
-  doc.roundedRect(PAGE_WIDTH - MARGIN - pillW, 97, pillW, 15, 7.5).fillColor(cfg.bg).fill();
-  doc.font(F.semibold).fontSize(7.5).fillColor(cfg.fg)
-    .text(cfg.text, PAGE_WIDTH - MARGIN - pillW + 9, 99.5, { width: pillW - 18, align: "center", characterSpacing: 0.6 });
+  if (COMPANY.udyamNumber) {
+    doc.font(F.regular).fontSize(7.5).fillColor("#A5B4FC")
+      .text(`Udyam Reg: ${COMPANY.udyamNumber}`, 340, 97, { width: 210, align: "right" });
+  }
 };
 
 /** Format an E.164 Indian mobile number as "+91 XXXXX XXXXX" for display. */
@@ -467,7 +504,8 @@ const drawInfoCard = (doc, quotation) => {
     pair.forEach(([label, value], col) => {
       const x = col === 0 ? leftX : rightX;
       doc.font(F.bold).fontSize(7).fillColor(COLORS.label).text(label, x, ry, { width: labelW, lineBreak: false });
-      doc.font(F.regular).fontSize(8.5).fillColor(COLORS.ink).text(String(value || "—"), x + labelW, ry, { width: valueW, lineBreak: false, ellipsis: true });
+      const displayValue = truncateToWidth(doc, value || "—", F.regular, 8.5, valueW);
+      doc.font(F.regular).fontSize(8.5).fillColor(COLORS.ink).text(displayValue, x + labelW, ry, { width: valueW, lineBreak: false });
     });
   });
 
@@ -491,7 +529,7 @@ const drawScope = (doc, quotation) => {
 
 const drawTableHeader = (doc, widths, y) => {
   const rowStart = MARGIN;
-  doc.rect(rowStart, y, CONTENT_WIDTH, 20).fillColor(COLORS.ink).fill();
+  doc.rect(rowStart, y, CONTENT_WIDTH, 20).fillColor(COLORS.navy).fill();
   doc.font(F.bold).fontSize(8).fillColor(COLORS.white);
   doc.text("#", rowStart + 8, y + 6, { width: 20 });
   doc.text("SERVICE", rowStart + widths[0] + 6, y + 6, { width: widths[1] - 12 });
@@ -709,13 +747,13 @@ const drawSignature = (doc) => {
  */
 const drawFooter = (doc, pageIndex, totalPages) => {
   const y = PAGE_HEIGHT - 52;
-  doc.rect(0, y - 12, PAGE_WIDTH, 46).fillColor("#111827").fill();
+  doc.rect(0, y - 12, PAGE_WIDTH, 46).fillColor(COLORS.navy).fill();
   doc.rect(0, y - 12, PAGE_WIDTH, 3).fillColor(COLORS.primary).fill();
   // lineBreak:false AND no width -> bypasses the LineWrapper entirely. A width
   // (or width auto-set) forces text through LineWrapper, whose auto page-break
   // check sees the footer below the bottom margin and adds a page, recursing.
   doc.font(F.bold).fontSize(7.5).fillColor("#E5E7EB").text(COMPANY.name, MARGIN, y, { lineBreak: false });
-  doc.font(F.regular).fontSize(7.5).fillColor("#9CA3AF").text(COMPANY.address, MARGIN, y + 11, { lineBreak: false });
+  doc.font(F.regular).fontSize(7.5).fillColor("#9CA3AF").text(`${COMPANY.address}${COMPANY.udyamNumber ? `  |  Udyam Reg: ${COMPANY.udyamNumber}` : ""}`, MARGIN, y + 11, { lineBreak: false });
   doc.font(F.regular).fontSize(7.5).fillColor("#D1D5DB").text(`${COMPANY.website}  |  ${COMPANY.email}  |  ${COMPANY.phone}`, MARGIN, y + 22, { lineBreak: false });
   doc.link(MARGIN, y + 22, doc.widthOfString(COMPANY.website), doc.currentLineHeight(), COMPANY.website);
   const pageLabel = `Page ${pageIndex} of ${totalPages}`;

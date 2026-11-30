@@ -35,6 +35,8 @@ const INVOICE_KEYS = [
   "mobile",
   "email",
   "billingAddress",
+  "billingState",
+  "billingPinCode",
   "gstin",
   "projectName",
   "projectDescription",
@@ -69,6 +71,8 @@ const PUBLIC_INVOICE_KEYS = [
   "clientName",
   "businessName",
   "billingAddress",
+  "billingState",
+  "billingPinCode",
   "gstin",
   "projectName",
   "projectDescription",
@@ -76,6 +80,7 @@ const PUBLIC_INVOICE_KEYS = [
   "subtotal",
   "discount",
   "discountType",
+  "discountAmount",
   "taxRate",
   "taxAmount",
   "totalAmount",
@@ -148,9 +153,9 @@ const normalizePayload = (payload) => {
   return clean;
 };
 
-/** Duplicate prevention: one invoice per (quotation, type). */
+/** Duplicate prevention: one invoice per (quotation, type) - "custom" is exempt. */
 const ensureNoDuplicate = async (quotationId, type, excludeId) => {
-  if (!quotationId || !type) return;
+  if (!quotationId || !type || type === "custom") return;
   const filter = { quotationId, type };
   if (excludeId) filter._id = { $ne: excludeId };
   const existing = await Invoice.findOne(filter).select("invoiceNumber");
@@ -221,7 +226,9 @@ const suggestedInvoiceItem = (type, amount) => {
       ? "Milestone Payment"
       : type === "final"
         ? "Final Payment"
-        : "Project Payment";
+        : type === "custom"
+          ? "Custom Payment"
+          : "Project Payment";
   const value = round2(amount);
   return { name, description: "", quantity: 1, unitPrice: value, amount: value };
 };
@@ -449,13 +456,10 @@ export const createInvoice = asyncHandler(async (req, res) => {
   return ApiResponse.created(res, "Invoice created", doc);
 });
 
-export const listInvoices = asyncHandler(async (req, res) => {
-  const pageNum = Math.max(1, parseInt(req.query.page, 10) || 1);
-  const limitNum = Math.min(200, Math.max(1, parseInt(req.query.limit, 10) || 10));
-  const skip = (pageNum - 1) * limitNum;
-
+/** Shared filter-building logic for both the paginated list and the CSV export. */
+const buildInvoiceFilter = (query) => {
   const filter = {};
-  const { search, status, paymentStatus, type, from, to } = req.query;
+  const { search, status, paymentStatus, type, from, to } = query;
 
   if (status && status !== "all") filter.status = status;
   if (paymentStatus && paymentStatus !== "all") filter.paymentStatus = paymentStatus;
@@ -480,12 +484,26 @@ export const listInvoices = asyncHandler(async (req, res) => {
     ];
   }
 
-  let sort = { createdAt: -1 };
-  const allowedSorts = ["createdAt", "updatedAt", "sentAt", "dueDate", "clientName", "businessName", "totalAmount", "invoiceNumber"];
-  if (req.query.sort) {
-    const [field, dir] = String(req.query.sort).split(":");
-    if (allowedSorts.includes(field)) sort = { [field]: dir === "asc" ? 1 : -1 };
+  return filter;
+};
+
+const ALLOWED_INVOICE_SORTS = ["createdAt", "updatedAt", "sentAt", "dueDate", "clientName", "businessName", "totalAmount", "invoiceNumber"];
+
+const buildInvoiceSort = (sortParam) => {
+  if (sortParam) {
+    const [field, dir] = String(sortParam).split(":");
+    if (ALLOWED_INVOICE_SORTS.includes(field)) return { [field]: dir === "asc" ? 1 : -1 };
   }
+  return { createdAt: -1 };
+};
+
+export const listInvoices = asyncHandler(async (req, res) => {
+  const pageNum = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const limitNum = Math.min(200, Math.max(1, parseInt(req.query.limit, 10) || 10));
+  const skip = (pageNum - 1) * limitNum;
+
+  const filter = buildInvoiceFilter(req.query);
+  const sort = buildInvoiceSort(req.query.sort);
 
   const [data, total] = await Promise.all([
     Invoice.find(filter).sort(sort).skip(skip).limit(limitNum).lean(),
@@ -493,6 +511,48 @@ export const listInvoices = asyncHandler(async (req, res) => {
   ]);
 
   return ApiResponse.ok(res, "Invoices fetched", data, getPaginationMeta(pageNum, limitNum, total));
+});
+
+/** Escape a single CSV field: wrap in quotes and double up any embedded quotes. */
+const csvField = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+
+/**
+ * GET /invoices/export
+ * Streams every invoice matching the current list filters as CSV (no
+ * pagination cap) - used by the "Export" button on the invoice list.
+ */
+export const exportInvoices = asyncHandler(async (req, res) => {
+  const filter = buildInvoiceFilter(req.query);
+  const sort = buildInvoiceSort(req.query.sort);
+  const rows = await Invoice.find(filter).sort(sort).lean();
+
+  const headers = [
+    "Invoice Number", "Client Name", "Business Name", "Project Name", "Type",
+    "Invoice Date", "Due Date", "Invoice Amount", "Amount Paid", "Balance Due",
+    "Status", "Payment Status",
+  ];
+  const lines = [headers.map(csvField).join(",")];
+  rows.forEach((inv) => {
+    lines.push([
+      inv.invoiceNumber,
+      inv.clientName,
+      inv.businessName,
+      inv.projectName,
+      inv.type,
+      inv.invoiceDate ? new Date(inv.invoiceDate).toISOString().slice(0, 10) : "",
+      inv.dueDate ? new Date(inv.dueDate).toISOString().slice(0, 10) : "",
+      inv.totalAmount,
+      inv.amountPaid,
+      inv.balanceDue,
+      inv.status,
+      inv.paymentStatus,
+    ].map(csvField).join(","));
+  });
+
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="invoices-${new Date().toISOString().slice(0, 10)}.csv"`);
+  res.setHeader("Cache-Control", "no-store");
+  res.send(lines.join("\r\n"));
 });
 
 export const getInvoice = asyncHandler(async (req, res) => {
@@ -552,6 +612,60 @@ export const updateInvoice = asyncHandler(async (req, res) => {
   auditLog(req, "update", "Invoice", doc._id, `Updated invoice ${doc.invoiceNumber}: ${changed.join(", ")}`);
   invalidateChartsCache();
   return ApiResponse.ok(res, "Invoice updated", doc);
+});
+
+/**
+ * POST /invoices/:id/duplicate
+ * Clones an invoice's client/project/line-items/terms into a brand-new draft
+ * (fresh invoice number, no payments, no PDF/send history, not linked to the
+ * same quotation-type slot unless the source was "custom" or had none - a
+ * duplicate of an advance/partial/final/full invoice becomes a "custom" copy
+ * so it never collides with the duplicate-type guard on the original).
+ */
+export const duplicateInvoice = asyncHandler(async (req, res) => {
+  const source = await Invoice.findById(req.params.id).lean();
+  if (!source) throw ApiError.notFound("Invoice not found");
+
+  const payload = {
+    clientName: source.clientName,
+    businessName: source.businessName,
+    mobile: source.mobile,
+    email: source.email,
+    billingAddress: source.billingAddress,
+    billingState: source.billingState,
+    billingPinCode: source.billingPinCode,
+    gstin: source.gstin,
+    projectName: source.projectName,
+    projectDescription: source.projectDescription,
+    items: source.items,
+    discount: source.discount,
+    discountType: source.discountType,
+    taxRate: source.taxRate,
+    paymentMethod: source.paymentMethod,
+    notes: source.notes,
+    terms: source.terms,
+    type: "custom",
+    invoiceDate: new Date(),
+  };
+
+  const finance = computeInvoiceFinance(payload.items, payload.discount, payload.discountType, payload.taxRate);
+  payload.items = finance.items;
+  payload.subtotal = finance.subtotal;
+  payload.discountAmount = finance.discountAmount;
+  payload.discount = finance.discount;
+  payload.taxAmount = finance.taxAmount;
+  payload.totalAmount = finance.totalAmount;
+  payload.invoiceNumber = await generateInvoiceNumber();
+  payload.status = "draft";
+  payload.paymentStatus = "pending";
+  payload.payments = [];
+  Object.assign(payload, ACTOR(req));
+
+  applyInvoicePaymentState(payload);
+  const doc = await Invoice.create(payload);
+  auditLog(req, "create", "Invoice", doc._id, `Duplicated ${source.invoiceNumber} as ${doc.invoiceNumber}`);
+  invalidateChartsCache();
+  return ApiResponse.created(res, "Invoice duplicated", doc);
 });
 
 export const deleteInvoice = asyncHandler(async (req, res) => {

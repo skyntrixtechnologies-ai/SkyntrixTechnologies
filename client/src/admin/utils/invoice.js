@@ -10,16 +10,17 @@ export const INVOICE_STATUS_OPTIONS = [
 
 export const INVOICE_PAYMENT_STATUS_OPTIONS = [
   { value: "pending", label: "Pending" },
-  { value: "partial", label: "Partial" },
+  { value: "partial", label: "Partially Paid" },
   { value: "paid", label: "Paid" },
   { value: "overdue", label: "Overdue" },
 ];
 
 export const INVOICE_TYPE_OPTIONS = [
-  { value: "advance", label: "Advance" },
-  { value: "partial", label: "Partial" },
-  { value: "final", label: "Final" },
-  { value: "full", label: "Full" },
+  { value: "advance", label: "Advance Invoice" },
+  { value: "partial", label: "Milestone Invoice" },
+  { value: "final", label: "Final Invoice" },
+  { value: "full", label: "Full Payment Invoice" },
+  { value: "custom", label: "Custom Invoice" },
 ];
 
 export const PAYMENT_METHOD_OPTIONS = [
@@ -160,6 +161,19 @@ export const downloadInvoicePdf = async (id, filename = "invoice.pdf") => {
   const a = document.createElement("a");
   a.href = url;
   a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+};
+
+/** Export the current filtered invoice list as a CSV file. */
+export const exportInvoicesCsv = async (params = {}) => {
+  const blob = await api.get("/invoices/export", { params, responseType: "blob" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `invoices-${new Date().toISOString().slice(0, 10)}.csv`;
   document.body.appendChild(a);
   a.click();
   a.remove();

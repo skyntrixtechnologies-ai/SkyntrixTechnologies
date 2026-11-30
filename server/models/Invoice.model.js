@@ -2,7 +2,11 @@ import mongoose from "mongoose";
 
 export const INVOICE_STATUS = ["draft", "sent", "paid", "cancelled"];
 export const INVOICE_PAYMENT_STATUS = ["pending", "partial", "paid", "overdue"];
-export const INVOICE_TYPES = ["advance", "partial", "final", "full"];
+// "custom" covers separately approved work that doesn't fit the standard
+// advance/milestone/final/full lifecycle - it is exempt from the one-invoice-
+// per-(quotation,type) uniqueness rule below (see ensureNoDuplicate in
+// invoice.controller.js), so multiple custom invoices can be raised per quotation.
+export const INVOICE_TYPES = ["advance", "partial", "final", "full", "custom"];
 export const INVOICE_DISCOUNT_TYPES = ["flat", "percent"];
 export const PAYMENT_METHODS = ["bank_transfer", "upi", "cash", "cheque", "card", "other"];
 
@@ -45,6 +49,8 @@ const invoiceSchema = new mongoose.Schema(
     mobile: { type: String, required: true, trim: true },
     email: { type: String, trim: true, default: "", lowercase: true },
     billingAddress: { type: String, trim: true, default: "" },
+    billingState: { type: String, trim: true, default: "" },
+    billingPinCode: { type: String, trim: true, default: "" },
     gstin: { type: String, trim: true, default: "" },
 
     projectName: { type: String, required: true, trim: true },
@@ -54,6 +60,11 @@ const invoiceSchema = new mongoose.Schema(
     subtotal: { type: Number, default: 0 },
     discount: { type: Number, default: 0, min: 0 },
     discountType: { type: String, enum: INVOICE_DISCOUNT_TYPES, default: "flat" },
+    // Computed amount actually deducted (flat value, or discount% of subtotal) -
+    // without this field, every "Discount" display (PDF, email, admin detail,
+    // public invoice view) silently reads undefined and never shows, even when
+    // a real discount was applied - see computeInvoiceFinance in invoice.service.js.
+    discountAmount: { type: Number, default: 0 },
     taxRate: { type: Number, default: 0, min: 0, max: 100 },
     taxAmount: { type: Number, default: 0 },
     totalAmount: { type: Number, required: true },
@@ -96,11 +107,23 @@ const invoiceSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Duplicate prevention: at most one invoice per (quotation, type).
-invoiceSchema.index(
-  { quotationId: 1, type: 1 },
-  { unique: true, partialFilterExpression: { quotationId: { $type: "objectId" } } }
-);
+// Duplicate prevention: at most one invoice per (quotation, type) - except
+// "custom", which is exempt so multiple separately-approved custom invoices
+// can be raised against the same quotation (see ensureNoDuplicate in
+// invoice.controller.js, which applies the same exemption at the app layer).
+// MongoDB partial-index filters only support simple equality (no $ne/$in), so
+// this is expressed as one single-value-equality index per non-custom type
+// instead of a single $ne-based index.
+["advance", "partial", "final", "full"].forEach((t) => {
+  invoiceSchema.index(
+    { quotationId: 1 },
+    {
+      unique: true,
+      partialFilterExpression: { quotationId: { $type: "objectId" }, type: t },
+      name: `uniq_quotation_type_${t}`,
+    }
+  );
+});
 invoiceSchema.index({ status: 1, createdAt: -1 });
 invoiceSchema.index({ paymentStatus: 1, dueDate: 1 });
 invoiceSchema.index({ leadId: 1, createdAt: -1 });

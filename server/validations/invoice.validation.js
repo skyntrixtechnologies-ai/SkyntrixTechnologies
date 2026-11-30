@@ -31,6 +31,7 @@ const itemsRule = body("items")
 
 const commonFields = [
   body("leadId").optional({ values: "falsy" }).isMongoId().withMessage("Invalid lead id"),
+  body("contactId").optional({ values: "falsy" }).isMongoId().withMessage("Invalid contact id"),
   body("clientName")
     .trim()
     .bail()
@@ -50,6 +51,8 @@ const commonFields = [
     .withMessage("Enter a valid mobile number (with country code)"),
   body("email").optional({ values: "falsy" }).trim().isEmail().withMessage("Enter a valid email address").isLength({ max: 200 }).withMessage("Email must be 200 characters or fewer"),
   body("billingAddress").optional({ values: "falsy" }).trim().isLength({ max: 1000 }).withMessage("Billing address must be 1000 characters or fewer"),
+  body("billingState").optional({ values: "falsy" }).trim().isLength({ max: 100 }).withMessage("State must be 100 characters or fewer"),
+  body("billingPinCode").optional({ values: "falsy" }).trim().isLength({ max: 12 }).withMessage("PIN code must be 12 characters or fewer"),
   body("gstin").optional({ values: "falsy" }).trim().toUpperCase().isLength({ max: 20 }).withMessage("GSTIN must be 20 characters or fewer"),
   body("projectName")
     .trim()

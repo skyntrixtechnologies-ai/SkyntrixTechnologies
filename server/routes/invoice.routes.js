@@ -2,10 +2,12 @@ import { Router } from "express";
 import {
   createInvoice,
   listInvoices,
+  exportInvoices,
   getInvoice,
   getPublicInvoice,
   updateInvoice,
   deleteInvoice,
+  duplicateInvoice,
   sendInvoice,
   resendInvoice,
   downloadInvoice,
@@ -44,11 +46,13 @@ router.use(protect);
 
 // Static / action routes before the :id routes
 router.get("/stats", asyncHandler(getInvoiceStats));
+router.get("/export", validate(listInvoicesValidation), asyncHandler(exportInvoices));
 router.get("/prefill/:id", validate(invoiceIdParam), asyncHandler(getInvoicePrefill));
 router.post("/send", validate(sendInvoiceValidation), asyncHandler(sendInvoice));
 router.get("/overdue", asyncHandler(listOverdueInvoices));
 router.post("/overdue/remind", asyncHandler(sendOverdueReminders));
 router.post("/:id/resend", validate(sendInvoiceValidation), asyncHandler(resendInvoice));
+router.post("/:id/duplicate", validate(invoiceIdParam), asyncHandler(duplicateInvoice));
 router.post("/:id/payments", validate(paymentValidation), asyncHandler(recordInvoicePayment));
 router.post("/:id/mark-paid", validate(markPaidValidation), asyncHandler(markInvoicePaid));
 router.post("/:id/cancel", validate(invoiceIdParam), asyncHandler(cancelInvoice));

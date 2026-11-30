@@ -14,6 +14,7 @@ import {
   formatMoney,
   formatDate,
   LOGO_PATH,
+  MILESTONE_SPLIT,
 } from "./quotation.service.js";
 import {
   normalizeMobileNumber,
@@ -58,76 +59,136 @@ const F = {
   bold: HAS_INTER ? "Inter-Bold" : "Helvetica-Bold",
 };
 
+// Canonical Skyntrix brand tokens - matches quotation.service.js's COLORS
+// exactly (same hex values as client/tailwind.config.js) so every generated
+// PDF reads as one consistent brand family.
 const COLORS = {
-  ink: "#0F172A",
-  body: "#334155",
-  muted: "#64748B",
-  label: "#94A3B8",
-  border: "#E2E8F0",
-  light: "#F8FAFC",
+  navy: "#101526", // header/footer background only - never used for text
+  ink: "#17121F", // body/heading text
+  muted: "#5F5868",
+  label: "#9CA3AF",
+  border: "#E5E7EB",
+  light: "#F5F3FA",
   white: "#FFFFFF",
-  primary: "#6D28D9",
-  primaryDark: "#5B21B6",
+  primary: "#7200F5",
   softPurple: "#EDE9FE",
-  success: "#059669",
-  warning: "#D97706",
+  success: "#16A34A",
+  warning: "#F59E0B",
   danger: "#DC2626",
 };
 
 // Vertical rhythm. Every section is sized off these primitives so spacing stays
 // consistent and page breaks only ever fall on whole sections.
-const SECTION_TITLE_HEIGHT = 26;
+const SECTION_TITLE_HEIGHT = 30;
 const SIGNATURE_HEIGHT = 112;
+// The footer band's top edge (matches drawFooter's `y - 12` below) and the gap
+// kept between the signature card and the footer, so the signature always
+// anchors to the bottom of its page instead of trailing wherever the terms
+// happen to end.
+const FOOTER_TOP_Y = PAGE_HEIGHT - 64;
+const SIGNATURE_FOOTER_GAP = 14;
 const SECTION_GAP = 8;
 const CONTENT_TOP = 182;
 const CARD_PAD = 16;
 const ROW_GAP = 7;
 
-const INVOICE_TERMS = [
-  {
-    parts: [
-      { text: "50% advance payment", bold: true },
-      { text: " is required to confirm the project and initiate development." },
-    ],
-  },
-  {
-    parts: [
-      { text: "The remaining " },
-      { text: "50% payment", bold: true },
-      { text: " is payable upon project completion and before final delivery, deployment, or handover." },
-    ],
-  },
-  {
-    parts: [
-      { text: "Project timelines are subject to the timely receipt of required content, materials, feedback, approvals, and confirmations from the client." },
-    ],
-  },
-  {
-    parts: [
-      { text: "Any additional features, modifications, or requirements outside the agreed project scope will be charged separately." },
-    ],
-  },
-  {
-    parts: [
-      { text: "Domain, hosting, payment gateway, API, SMS, email, and other third-party service charges", bold: true },
-      { text: " are not included unless specifically mentioned and will be borne by the client." },
-    ],
-  },
-  {
-    parts: [
-      { text: "Final project files, source code, and deployment will be provided only after " },
-      { text: "full payment settlement", bold: true },
-      { text: "." },
-    ],
-  },
-  {
-    parts: [
-      { text: "Once development has commenced, the " },
-      { text: "advance payment is non-refundable", bold: true },
-      { text: " in case of project cancellation by the client." },
-    ],
-  },
-];
+/** Human-readable label for what portion of the project this invoice bills. */
+const INVOICE_TYPE_LABEL = {
+  advance: `${Math.round(MILESTONE_SPLIT.advance * 100)}% Advance Payment`,
+  partial: `${Math.round(MILESTONE_SPLIT.development * 100)}% Development Milestone`,
+  final: `${Math.round(MILESTONE_SPLIT.final * 100)}% Final Payment`,
+  full: "Full Payment",
+  custom: "Custom Payment",
+};
+
+/**
+ * Terms & Conditions, structured the same way as the quotation PDF
+ * (buildQuotationTerms in quotation.service.js): a heading plus paragraph/
+ * bullet items, rendered with per-item page-break safety. Kept in sync with
+ * the quotation's milestone split and legal sections so a client sees
+ * consistent terms across the quotation and every invoice issued against it.
+ */
+const buildInvoiceTerms = (invoice) => {
+  const milestoneLabel = INVOICE_TYPE_LABEL[invoice.type] || INVOICE_TYPE_LABEL.full;
+  const hasDomainItem = (invoice.items || []).some((it) =>
+    /domain|hosting/i.test(`${it.name || ""} ${it.description || ""}`)
+  );
+  const dueText = invoice.dueDate
+    ? `Payment for this invoice is due by ${formatDate(invoice.dueDate)}.`
+    : "Payment for this invoice is due within 7 days of the invoice date unless otherwise agreed.";
+
+  return [
+    {
+      heading: "1. Invoice Summary",
+      items: [
+        { type: "para", text: `This invoice bills the ${milestoneLabel} for the project, calculated against the total project cost of ${formatMoney(invoice.projectTotal || invoice.totalAmount)}.` },
+      ],
+    },
+    {
+      heading: "2. Payment Milestones",
+      items: [
+        { type: "para", text: "Where this invoice is part of a larger project, payment is collected in three fixed milestones calculated on the total project cost, due regardless of whether revisions are requested:" },
+        { type: "bullet", text: `${Math.round(MILESTONE_SPLIT.advance * 100)}% Advance - due to commence the project.` },
+        { type: "bullet", text: `${Math.round(MILESTONE_SPLIT.development * 100)}% Development Milestone - due once the development/review stage is reached.` },
+        { type: "bullet", text: `${Math.round(MILESTONE_SPLIT.final * 100)}% Final Payment - due before final delivery, deployment, or handover.` },
+      ],
+    },
+    {
+      heading: "3. Payment Due Date",
+      items: [{ type: "para", text: dueText }],
+    },
+    {
+      heading: "4. Client Responsibilities",
+      items: [
+        { type: "para", text: "The client is responsible for providing all required content, materials, feedback, approvals, and confirmations within the agreed timeline. Delays here may affect the delivery timeline." },
+      ],
+    },
+    {
+      heading: "5. Additional Requirements",
+      items: [
+        { type: "para", text: "Any additional features, modifications, or requirements outside the originally agreed project scope will be charged separately." },
+      ],
+    },
+    {
+      heading: "6. Third-Party Charges",
+      items: [
+        { type: "para", text: "Domain, hosting, payment gateway, API, SMS, email, and other third-party service charges are not included unless specifically itemized on this invoice, and are otherwise borne by the client." },
+      ],
+    },
+    {
+      heading: "7. Revisions Policy",
+      items: [
+        { type: "para", text: "Minor revisions within the agreed project scope are included during the development and review stage. Major design changes, new requirements, or revisions beyond the agreed scope may incur additional charges and do not change the payment milestones above." },
+      ],
+    },
+    {
+      heading: "8. Cancellation and Refund Policy",
+      items: [
+        { type: "para", text: "Once project development has commenced, the advance payment is non-refundable. If the client discontinues the project after development has started, any amount paid beyond the advance, less the cost of work completed up to the cancellation date, will be refunded." },
+      ],
+    },
+    {
+      heading: "9. Final Delivery and Ownership",
+      items: [
+        { type: "para", text: "Final project files, source code, and deployment will be provided only after the final payment has been settled. Ownership and handover of project assets are completed upon receipt of the full project payment." },
+      ],
+    },
+    {
+      heading: "10. Bug Fixing and Technical Support",
+      items: [
+        { type: "para", text: "Bug fixes arising from the original build are covered free of charge for 30 days after final delivery. Beyond that period, ongoing technical support and maintenance are optional and charged separately unless specifically included in the originating quotation." },
+      ],
+    },
+    {
+      heading: "11. Domain and Hosting Renewal",
+      items: [
+        hasDomainItem
+          ? { type: "para", text: "Where domain registration and/or hosting are itemized on this invoice, they cover the first year from the date of purchase. Renewal in subsequent years is the client's responsibility unless covered under an active maintenance plan." }
+          : { type: "para", text: "This invoice does not include domain registration or hosting. Where the client arranges these separately, their ongoing renewal remains the client's responsibility unless covered under an active maintenance plan." },
+      ],
+    },
+  ];
+};
 
 // ---------------------------------------------------------------------------
 // Numbering & finance
@@ -318,13 +379,15 @@ const textH = (doc, str, size, family, width) => {
   return doc.heightOfString(String(str ?? " "), { width });
 };
 
+// Matches quotation.service.js's drawSectionTitle exactly (same font weight,
+// size, accent bar and rule) so every section heading reads identically
+// across both documents.
 const drawSectionTitle = (doc, title) => {
   ensureSpace(doc, SECTION_TITLE_HEIGHT);
   const y = doc.y;
-  doc.font(F.semibold).fontSize(9.5).fillColor(COLORS.ink)
-    .text(title.toUpperCase(), MARGIN, y, { width: CONTENT_WIDTH, characterSpacing: 0.6 });
-  doc.rect(MARGIN, y + 13.5, 24, 2.5).fillColor(COLORS.primary).fill();
-  doc.moveTo(MARGIN, y + 19.5).lineTo(PAGE_WIDTH - MARGIN, y + 19.5).lineWidth(0.8).strokeColor(COLORS.border).stroke();
+  doc.font(F.bold).fontSize(10.5).fillColor(COLORS.ink).text(title.toUpperCase(), MARGIN, y, { width: CONTENT_WIDTH });
+  doc.rect(MARGIN, y + 13, 26, 2.5).fillColor(COLORS.primary).fill();
+  doc.moveTo(MARGIN, y + 19.5).lineTo(PAGE_WIDTH - MARGIN, y + 19.5).lineWidth(0.7).strokeColor(COLORS.border).stroke();
   doc.y = y + SECTION_TITLE_HEIGHT;
 };
 
@@ -335,67 +398,50 @@ const drawSectionTitle = (doc, title) => {
  * Every anchor/control point of the wave stays at y >= 118 so it can never
  * rise above the fixed text/pill zone laid out on top of it.
  */
+/**
+ * Flat navy header + thin primary accent bar - matches quotation.service.js's
+ * drawHeader exactly (same colors, same proportions) so the two documents
+ * read as one consistent brand family instead of two different styles.
+ */
 const drawHeader = (doc, invoice) => {
   const W = PAGE_WIDTH;
 
-  const grad = doc.linearGradient(0, 0, W, 170);
-  grad.stop(0, "#7200F5").stop(0.55, "#8A00F5").stop(1, "#2048F5");
-
-  doc.save();
-  doc.moveTo(0, 0)
-    .lineTo(W, 0)
-    .lineTo(W, 120)
-    .bezierCurveTo(W * 0.82, 128, W * 0.66, 118, W * 0.58, 118)
-    .bezierCurveTo(W * 0.42, 118, W * 0.3, 162, W * 0.18, 160)
-    .bezierCurveTo(W * 0.1, 159, W * 0.05, 140, 0, 136)
-    .closePath()
-    .fill(grad);
-  doc.restore();
-
-  doc.save();
-  doc.opacity(0.14);
-  doc.moveTo(-10, 46)
-    .bezierCurveTo(W * 0.32, 14, W * 0.6, 58, W + 10, 22)
-    .lineWidth(34)
-    .lineCap("round")
-    .strokeColor("#FFFFFF")
-    .stroke();
-  doc.restore();
-  doc.opacity(1);
+  doc.rect(0, 0, W, 116).fillColor(COLORS.navy).fill();
+  doc.rect(0, 116, W, 4).fillColor(COLORS.primary).fill();
 
   try {
     if (fs.existsSync(LOGO_PATH)) {
-      doc.image(LOGO_PATH, MARGIN, 24, { width: 46, height: 46 });
+      doc.image(LOGO_PATH, MARGIN, 30, { width: 54, height: 54 });
     }
   } catch (err) {
     logger.warn(`[Invoice] logo render skipped: ${err.message}`);
   }
 
-  doc.font(F.bold).fontSize(15).fillColor(COLORS.white).text(COMPANY.name, MARGIN + 56, 26, { width: 220, characterSpacing: 0.2 });
-  doc.font(F.regular).fontSize(8).fillColor("#E9D5FF").text(COMPANY.tagline, MARGIN + 56, 48, { width: 220, characterSpacing: 0.2 });
+  doc.font(F.bold).fontSize(17).fillColor(COLORS.white).text(COMPANY.name, 118, 34, { width: 240 });
+  doc.font(F.regular).fontSize(8.5).fillColor("#C4B5FD").text(COMPANY.tagline, 118, 58, { width: 240 });
 
-  const rightX = W - MARGIN - 210;
-  doc.font(F.semibold).fontSize(16).fillColor(COLORS.white)
-    .text("INVOICE", rightX, 16, { width: 210, align: "right", characterSpacing: 2 });
-  doc.font(F.semibold).fontSize(9).fillColor("#E9D5FF")
+  const rightX = 340;
+  doc.font(F.bold).fontSize(15).fillColor(COLORS.white)
+    .text("INVOICE", rightX, 18, { width: 210, align: "right", characterSpacing: 1.5 });
+  doc.font(F.bold).fontSize(9).fillColor("#E9D5FF")
     .text(`No: ${invoice.invoiceNumber}`, rightX, 42, { width: 210, align: "right" });
-  doc.font(F.regular).fontSize(8.5).fillColor("#DCEAFE")
-    .text(`Date: ${formatDate(invoice.invoiceDate)}`, rightX, 59, { width: 210, align: "right" });
-  doc.font(F.regular).fontSize(8.5).fillColor("#DCEAFE")
-    .text(`Due Date: ${formatDate(invoice.dueDate)}`, rightX, 75, { width: 210, align: "right" });
+  doc.font(F.regular).fontSize(8.5).fillColor("#A5B4FC")
+    .text(`Date: ${formatDate(invoice.invoiceDate)}`, rightX, 58, { width: 210, align: "right" });
+  doc.font(F.regular).fontSize(8.5).fillColor("#A5B4FC")
+    .text(`Due: ${formatDate(invoice.dueDate)}`, rightX, 73, { width: 210, align: "right" });
 
   const statusCfg = {
     paid: { bg: "#064E3B", fg: "#6EE7B7" },
     overdue: { bg: "#7F1D1D", fg: "#FCA5A5" },
-    partial: { bg: "#5B21B6", fg: "#DDD6FE" },
+    partial: { bg: "#8A00F5", fg: "#F3E8FF" },
     pending: { bg: "#1E293B", fg: "#FDE68A" },
   };
   const cfg = statusCfg[invoice.paymentStatus] || statusCfg.pending;
   const statusText = `STATUS: ${String(invoice.paymentStatus || "pending").toUpperCase()}`;
-  const pillW = doc.font(F.semibold).fontSize(7.5).widthOfString(statusText) + 18;
-  doc.roundedRect(W - MARGIN - pillW, 94, pillW, 15, 7.5).fillColor(cfg.bg).fill();
+  const pillW = doc.font(F.semibold).fontSize(7.5).widthOfString(statusText, { characterSpacing: 0.6 }) + 18;
+  doc.roundedRect(W - MARGIN - pillW, 97, pillW, 15, 7.5).fillColor(cfg.bg).fill();
   doc.font(F.semibold).fontSize(7.5).fillColor(cfg.fg)
-    .text(statusText, W - MARGIN - pillW + 9, 96.5, { width: pillW - 18, align: "center", characterSpacing: 0.6 });
+    .text(statusText, W - MARGIN - pillW + 9, 99.5, { width: pillW - 18, align: "center", characterSpacing: 0.6 });
 };
 
 const formatMobileDisplay = (value) => {
@@ -403,6 +449,12 @@ const formatMobileDisplay = (value) => {
   if (digits.length === 12 && digits.startsWith("91")) return `+91 ${digits.slice(2, 7)} ${digits.slice(7)}`;
   if (digits.length === 10) return `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`;
   return String(value || "—");
+};
+
+/** Billing address plus state/PIN code, folded into one display line. */
+const formatBillingAddress = (invoice) => {
+  const parts = [invoice.billingAddress, invoice.billingState, invoice.billingPinCode].map((p) => String(p || "").trim()).filter(Boolean);
+  return parts.join(", ") || "—";
 };
 
 /**
@@ -426,7 +478,7 @@ const drawInfoCard = (doc, invoice) => {
     [["BUSINESS", invoice.businessName], ["TYPE", String(invoice.type || "full").toUpperCase()]],
     [["MOBILE", formatMobileDisplay(invoice.mobile)], ["QUOTATION", invoice.quotationNumber || "—"]],
     [["EMAIL", invoice.email], ["PAYMENT METHOD", String(invoice.paymentMethod || "—").toUpperCase().replace(/_/g, " ")]],
-    [["ADDRESS", invoice.billingAddress], ["GSTIN", invoice.gstin || "—"]],
+    [["ADDRESS", formatBillingAddress(invoice)], ["GSTIN", invoice.gstin || "—"]],
   ];
 
   const rowHs = rows.map(([l, r]) => {
@@ -441,8 +493,8 @@ const drawInfoCard = (doc, invoice) => {
   ensureSpace(doc, cardH + SECTION_GAP);
   const y = doc.y;
 
-  doc.roundedRect(MARGIN, y, CONTENT_WIDTH, cardH, 8).fillColor(COLORS.light).fill();
-  doc.roundedRect(MARGIN, y, CONTENT_WIDTH, cardH, 8).lineWidth(1).strokeColor(COLORS.border).stroke();
+  doc.roundedRect(MARGIN, y, CONTENT_WIDTH, cardH, 6).fillColor(COLORS.light).fill();
+  doc.roundedRect(MARGIN, y, CONTENT_WIDTH, cardH, 6).lineWidth(0.8).strokeColor(COLORS.border).stroke();
 
   doc.font(F.semibold).fontSize(8).fillColor(COLORS.primary);
   doc.text("BILL TO", leftX, y + 9, { width: colW - padX, lineBreak: false, characterSpacing: 0.5 });
@@ -480,8 +532,8 @@ const drawProject = (doc, invoice) => {
   drawSectionTitle(doc, "Project");
 
   const y0 = doc.y;
-  doc.roundedRect(MARGIN, y0, CONTENT_WIDTH, cardH, 8).fillColor(COLORS.light).fill();
-  doc.roundedRect(MARGIN, y0, CONTENT_WIDTH, cardH, 8).lineWidth(1).strokeColor(COLORS.border).stroke();
+  doc.roundedRect(MARGIN, y0, CONTENT_WIDTH, cardH, 6).fillColor(COLORS.light).fill();
+  doc.roundedRect(MARGIN, y0, CONTENT_WIDTH, cardH, 6).lineWidth(0.8).strokeColor(COLORS.border).stroke();
   doc.font(F.semibold).fontSize(10.5).fillColor(COLORS.ink)
     .text(invoice.projectName, MARGIN + CARD_PAD, y0 + CARD_PAD, { width: CONTENT_WIDTH - CARD_PAD * 2 });
   if (desc) {
@@ -504,7 +556,7 @@ const TABLE_COLS = [
 
 const drawTableHeader = (doc, y) => {
   const rowStart = MARGIN;
-  doc.rect(rowStart, y, CONTENT_WIDTH, 21).fillColor(COLORS.ink).fill();
+  doc.rect(rowStart, y, CONTENT_WIDTH, 21).fillColor(COLORS.navy).fill();
   doc.font(F.semibold).fontSize(7.5).fillColor(COLORS.white);
   const headers = ["#", "ITEM", "DESCRIPTION", "QTY", "UNIT PRICE", "AMOUNT"];
   let x = rowStart;
@@ -619,10 +671,15 @@ const drawNotesAndSummary = (doc, invoice) => {
         ["Remaining Balance", formatMoney(projectRemaining)],
       ]
     : [];
+  // Discount/GST rows only render when they actually apply - an invoice with
+  // no discount and no tax registration should never show "Discount - Rs. 0"
+  // or "GST (0%)" as if those were in effect.
   const subtotalRows = [
     ["Subtotal", formatMoney(invoice.subtotal)],
-    [`Discount${invoice.discountType === "percent" ? ` (${Number(invoice.discount) || 0}%)` : ""}`, `- ${formatMoney(invoice.discountAmount)}`],
-    [`GST (${Number(invoice.taxRate) || 0}%)`, formatMoney(invoice.taxAmount)],
+    ...(Number(invoice.discountAmount) > 0
+      ? [[`Discount${invoice.discountType === "percent" ? ` (${Number(invoice.discount) || 0}%)` : ""}`, `- ${formatMoney(invoice.discountAmount)}`]]
+      : []),
+    ...(Number(invoice.taxAmount) > 0 ? [[`GST (${Number(invoice.taxRate) || 0}%)`, formatMoney(invoice.taxAmount)]] : []),
   ];
   const paidRows = [
     ["Amount Paid", formatMoney(invoice.amountPaid)],
@@ -640,8 +697,8 @@ const drawNotesAndSummary = (doc, invoice) => {
   ensureSpace(doc, rowTotalH + SECTION_GAP);
   const y = doc.y;
 
-  doc.roundedRect(MARGIN, y, colW, rowTotalH, 8).fillColor(COLORS.light).fill();
-  doc.roundedRect(MARGIN, y, colW, rowTotalH, 8).lineWidth(1).strokeColor(COLORS.border).stroke();
+  doc.roundedRect(MARGIN, y, colW, rowTotalH, 6).fillColor(COLORS.light).fill();
+  doc.roundedRect(MARGIN, y, colW, rowTotalH, 6).lineWidth(0.8).strokeColor(COLORS.border).stroke();
   doc.font(F.semibold).fontSize(8).fillColor(COLORS.primary)
     .text("NOTES", leftX, y + 9, { width: innerW, characterSpacing: 0.5 });
   doc.moveTo(MARGIN + padX, y + titleH - 2).lineTo(MARGIN + colW - padX, y + titleH - 2)
@@ -649,8 +706,8 @@ const drawNotesAndSummary = (doc, invoice) => {
   doc.font(F.regular).fontSize(8.5).fillColor(COLORS.muted)
     .text(notesText, leftX, y + titleH + 6, { width: innerW, lineGap: 2 });
 
-  doc.roundedRect(summaryX, y, colW, rowTotalH, 8).fillColor(COLORS.white).fill();
-  doc.roundedRect(summaryX, y, colW, rowTotalH, 8).lineWidth(1).strokeColor(COLORS.border).stroke();
+  doc.roundedRect(summaryX, y, colW, rowTotalH, 6).fillColor(COLORS.white).fill();
+  doc.roundedRect(summaryX, y, colW, rowTotalH, 6).lineWidth(0.8).strokeColor(COLORS.border).stroke();
   doc.font(F.semibold).fontSize(8).fillColor(COLORS.primary)
     .text("PAYMENT SUMMARY", rightX, y + 9, { width: innerW, characterSpacing: 0.5 });
   doc.moveTo(summaryX + padX, y + titleH - 2).lineTo(summaryX + colW - padX, y + titleH - 2)
@@ -700,89 +757,114 @@ const drawNotesAndSummary = (doc, invoice) => {
 };
 
 /**
- * Lay out a structured term into wrapped lines of font-tagged segments. This
- * pdfkit build stringifies arrays passed to text(), so rich-text fragments are
- * rendered manually: words are measured and each segment is drawn at an exact
- * position with `lineBreak: false`.
- * @returns {Array<Array<{text: string, font: string}>>}
+ * Payment Instructions box (page 1) - bank transfer + UPI details for settling
+ * this invoice. Renders only when COMPANY.bankDetails has at least a bank name
+ * and account number configured; otherwise nothing is drawn, so an unfilled
+ * placeholder section never appears on a real invoice.
  */
-const layoutTermLines = (doc, parts, size, width) => {
-  doc.font(F.regular).fontSize(size);
-  const tokens = [];
-  parts.forEach((p) => {
-    p.text.split(/(\s+)/).forEach((tok) => {
-      if (tok.length) tokens.push({ text: tok, font: p.bold ? F.semibold : F.regular });
-    });
+const drawPaymentInstructions = (doc, invoice) => {
+  const bank = COMPANY.bankDetails || {};
+  if (!bank.bankName || !bank.accountNumber) return;
+
+  const rows = [
+    ["Account Name", bank.accountName],
+    ["Account Number", bank.accountNumber],
+    ["Bank Name", bank.bankName],
+    ["IFSC Code", bank.ifsc],
+    ["Branch", bank.branch],
+    ["UPI ID", bank.upiId],
+  ].filter(([, value]) => String(value || "").trim());
+
+  const padX = CARD_PAD;
+  const padY = 12;
+  const titleH = 22;
+  const colW = (CONTENT_WIDTH - 14) / 2;
+  const rowH = 14;
+  const colRows = Math.ceil(rows.length / 2);
+  const cardH = titleH + colRows * rowH + padY;
+
+  ensureSpace(doc, SECTION_TITLE_HEIGHT + cardH + SECTION_GAP);
+  drawSectionTitle(doc, "Payment Instructions");
+
+  const y = doc.y;
+  doc.roundedRect(MARGIN, y, CONTENT_WIDTH, cardH, 6).fillColor(COLORS.light).fill();
+  doc.roundedRect(MARGIN, y, CONTENT_WIDTH, cardH, 6).lineWidth(0.8).strokeColor(COLORS.border).stroke();
+
+  rows.forEach(([label, value], i) => {
+    const col = i < colRows ? 0 : 1;
+    const row = i % colRows;
+    const x = MARGIN + padX + col * (colW + 14);
+    const ry = y + titleH + row * rowH;
+    doc.font(F.bold).fontSize(6.5).fillColor(COLORS.label).text(label.toUpperCase(), x, ry + 1, { width: 90, lineBreak: false, characterSpacing: 0.4 });
+    doc.font(F.regular).fontSize(8).fillColor(COLORS.ink).text(value, x + 90, ry, { width: colW - 90 - padX, lineBreak: false });
   });
-  const lines = [];
-  let cur = [];
-  let curW = 0;
-  tokens.forEach((tok) => {
-    doc.font(tok.font);
-    const w = doc.widthOfString(tok.text);
-    if (cur.length && curW + w > width) {
-      lines.push(cur);
-      cur = [];
-      curW = 0;
-    }
-    if (!cur.length && /^\s+$/.test(tok.text)) return;
-    cur.push(tok);
-    curW += w;
-  });
-  if (cur.length) lines.push(cur);
-  return lines;
+
+  doc.y = y + cardH + SECTION_GAP;
 };
 
-const termLineH = (doc, size) => {
-  doc.font(F.regular).fontSize(size);
-  return doc.heightOfString("Mg", { width: 100, lineGap: 1 });
-};
+const TERM_HEADING_FONT = 8.5;
+const TERM_BODY_FONT = 8.5;
+const TERM_BULLET_FONT = 8;
+const TERM_BODY_INDENT = 16;
+const TERM_BULLET_INDENT = 30;
+const TERM_GAP = 6;
 
-const termHeightOf = (doc, term, size, width) => layoutTermLines(doc, term.parts, size, width).length * termLineH(doc, size);
-
-const computeTermsHeight = (doc, invoice) => {
-  let h = SECTION_TITLE_HEIGHT;
-  const terms = (invoice.terms || "").trim();
-  if (terms) {
-    h += textH(doc, terms, 8.5, F.regular, CONTENT_WIDTH - 18) + 6;
-  } else {
-    INVOICE_TERMS.forEach((term) => {
-      h += termHeightOf(doc, term, 8.5, CONTENT_WIDTH - 18) + 4;
-    });
+/**
+ * Render one Terms & Conditions item (paragraph or bullet), breaking cleanly
+ * across pages. Mirrors drawTermItem in quotation.service.js so both PDFs
+ * paginate long terms identically instead of ever overflowing past the footer.
+ */
+const drawTermItem = (doc, item) => {
+  if (item.type === "bullet") {
+    const width = CONTENT_WIDTH - TERM_BULLET_INDENT;
+    const itemH = doc.font(F.regular).fontSize(TERM_BULLET_FONT).heightOfString(item.text, { width });
+    ensureSpace(doc, itemH + 2);
+    const y = doc.y;
+    doc.font(F.regular).fontSize(TERM_BULLET_FONT).fillColor(COLORS.primary).text("•", MARGIN + TERM_BODY_INDENT, y, { width: 10, lineBreak: false });
+    doc.font(F.regular).fontSize(TERM_BULLET_FONT).fillColor(COLORS.muted).text(item.text, MARGIN + TERM_BULLET_INDENT, y, { width, lineGap: 1 });
+    doc.y = y + itemH + 2;
+    return;
   }
-  return h;
+  const itemH = doc.font(F.regular).fontSize(TERM_BODY_FONT).heightOfString(item.text, { width: CONTENT_WIDTH });
+  ensureSpace(doc, itemH + 2);
+  const y = doc.y;
+  doc.font(F.regular).fontSize(TERM_BODY_FONT).fillColor(COLORS.muted).text(item.text, MARGIN, y, { width: CONTENT_WIDTH, lineGap: 1 });
+  doc.y = y + itemH + 2;
 };
 
 const drawTerms = (doc, invoice) => {
   drawSectionTitle(doc, "Terms & Conditions");
-  const terms = (invoice.terms || "").trim();
-  if (terms) {
-    const th = textH(doc, terms, 8.5, F.regular, CONTENT_WIDTH - 18);
+  const customTerms = (invoice.terms || "").trim();
+  if (customTerms) {
+    const th = textH(doc, customTerms, 8.5, F.regular, CONTENT_WIDTH - 18);
+    ensureSpace(doc, th + 4);
     doc.font(F.regular).fontSize(8.5).fillColor(COLORS.muted)
-      .text(terms, MARGIN + 18, doc.y, { width: CONTENT_WIDTH - 18, lineGap: 2 });
+      .text(customTerms, MARGIN + 18, doc.y, { width: CONTENT_WIDTH - 18, lineGap: 2 });
     doc.y += th + 4;
     return;
   }
-  const size = 8.5;
-  const width = CONTENT_WIDTH - 18;
-  INVOICE_TERMS.forEach((term, i) => {
-    const lines = layoutTermLines(doc, term.parts, size, width);
-    const lineH = termLineH(doc, size);
-    const th = lines.length * lineH;
-    const y = doc.y;
-    doc.font(F.semibold).fontSize(size).fillColor(COLORS.primary)
-      .text(`${i + 1}.`, MARGIN, y, { width: 16, lineBreak: false });
-    lines.forEach((line, li) => {
-      let x = MARGIN + 18;
-      line.forEach((seg) => {
-        doc.font(seg.font).fontSize(size).fillColor(COLORS.muted)
-          .text(seg.text, x, y + li * lineH, { lineBreak: false });
-        doc.font(seg.font);
-        x += doc.widthOfString(seg.text);
-      });
-    });
-    doc.y = y + th + 4;
+  buildInvoiceTerms(invoice).forEach((term) => {
+    const headingH = doc.font(F.semibold).fontSize(TERM_HEADING_FONT).heightOfString(term.heading, { width: CONTENT_WIDTH });
+    ensureSpace(doc, headingH + 3);
+    const hy = doc.y;
+    doc.font(F.semibold).fontSize(TERM_HEADING_FONT).fillColor(COLORS.primary).text(term.heading, MARGIN, hy, { width: CONTENT_WIDTH });
+    doc.y = hy + headingH + 3;
+    term.items.forEach((item) => drawTermItem(doc, item));
+    doc.y += TERM_GAP;
   });
+};
+
+/**
+ * Anchors the signature card to the bottom of its page, directly above the
+ * footer, instead of leaving it wherever the terms happen to end. If the
+ * terms already ran past that anchor point, the whole card moves to a fresh
+ * page (never split) and is anchored there instead - it never floats in the
+ * middle of a page or leaves a gap before the footer.
+ */
+const placeSignatureAboveFooter = (doc) => {
+  const idealY = FOOTER_TOP_Y - SIGNATURE_FOOTER_GAP - SIGNATURE_HEIGHT;
+  if (doc.y > idealY) doc.addPage();
+  doc.y = idealY;
 };
 
 /**
@@ -799,9 +881,9 @@ const drawSignature = (doc) => {
   const pad = 14;
   const dividerX = boxX + boxW / 2;
 
-  doc.roundedRect(boxX, y, boxW, boxH, 8).fillColor(COLORS.light).fill();
-  doc.roundedRect(boxX, y, boxW, boxH, 8).lineWidth(1).strokeColor(COLORS.border).stroke();
-  doc.moveTo(dividerX, y).lineTo(dividerX, y + boxH).lineWidth(0.7).strokeColor(COLORS.border).stroke();
+  doc.roundedRect(boxX, y, boxW, boxH, 6).fillColor(COLORS.light).fill();
+  doc.roundedRect(boxX, y, boxW, boxH, 6).lineWidth(0.8).strokeColor(COLORS.border).stroke();
+  doc.moveTo(dividerX, y).lineTo(dividerX, y + boxH).lineWidth(0.8).strokeColor(COLORS.border).stroke();
 
   // LEFT — AUTHORIZED REPRESENTATIVE (Skyntrix)
   const lx = boxX + pad;
@@ -840,13 +922,13 @@ const drawWatermark = (doc, text, color) => {
 
 const drawFooter = (doc, pageIndex, totalPages) => {
   const y = PAGE_HEIGHT - 52;
-  doc.rect(0, y - 12, PAGE_WIDTH, 46).fillColor("#111827").fill();
+  doc.rect(0, y - 12, PAGE_WIDTH, 46).fillColor(COLORS.navy).fill();
   doc.rect(0, y - 12, PAGE_WIDTH, 3).fillColor(COLORS.primary).fill();
   // lineBreak:false AND no width -> bypasses the LineWrapper entirely. A width
   // (or width auto-set) forces text through LineWrapper, whose auto page-break
   // check sees the footer below the bottom margin and adds a page, recursing.
   doc.font(F.bold).fontSize(7.5).fillColor("#E5E7EB").text(COMPANY.name, MARGIN, y, { lineBreak: false });
-  doc.font(F.regular).fontSize(7.5).fillColor("#9CA3AF").text(COMPANY.address, MARGIN, y + 11, { lineBreak: false });
+  doc.font(F.regular).fontSize(7.5).fillColor("#9CA3AF").text(`${COMPANY.address}${COMPANY.udyamNumber ? `  |  Udyam Reg: ${COMPANY.udyamNumber}` : ""}`, MARGIN, y + 11, { lineBreak: false });
   doc.font(F.regular).fontSize(7.5).fillColor("#D1D5DB").text(`${COMPANY.website}  |  ${COMPANY.email}  |  ${COMPANY.phone}`, MARGIN, y + 22, { lineBreak: false });
   doc.link(MARGIN, y + 22, doc.widthOfString(COMPANY.website), doc.currentLineHeight(), COMPANY.website);
   const pageLabel = `Page ${pageIndex} of ${totalPages}`;
@@ -898,11 +980,12 @@ export const generateInvoicePdf = async (invoice) => {
       drawProject(doc, invoice);
       drawItemsTable(doc, invoice);
       drawNotesAndSummary(doc, invoice);
+      drawPaymentInstructions(doc, invoice);
 
       // Keep Terms & Conditions + Signature together on one page: only move them
       // to the next page when they genuinely do not fit the remaining space.
-      ensureSpace(doc, computeTermsHeight(doc, invoice) + SIGNATURE_HEIGHT);
       drawTerms(doc, invoice);
+      placeSignatureAboveFooter(doc);
       drawSignature(doc);
 
       const stamp = invoice.status === "cancelled"
@@ -1136,11 +1219,15 @@ const escHtml = (value) =>
   String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** HTML representation of the default Terms & Conditions (mirrors the PDF). */
-const buildTermsHtml = () =>
-  INVOICE_TERMS.map((term, i) => {
-    const body = term.parts.map((p) => (p.bold ? `<strong>${escHtml(p.text)}</strong>` : escHtml(p.text))).join("");
-    return `${i + 1}. ${body}`;
-  }).join("<br/>");
+const buildTermsHtml = (invoice) =>
+  buildInvoiceTerms(invoice)
+    .map((term) => {
+      const body = term.items
+        .map((item) => (item.type === "bullet" ? `&bull; ${escHtml(item.text)}` : escHtml(item.text)))
+        .join("<br/>");
+      return `<strong>${escHtml(term.heading)}</strong><br/>${body}`;
+    })
+    .join("<br/><br/>");
 
 /** Branded HTML invoice for email delivery (with the PDF attached). */
 export const buildInvoiceEmailHtml = (invoice) => {
@@ -1154,8 +1241,8 @@ export const buildInvoiceEmailHtml = (invoice) => {
       </tr>`
   ).join("");
   return `
-    <div style="font-family:Arial,Helvetica,sans-serif;max-width:640px;margin:auto;color:#0B1120">
-      <div style="background:#0B1120;color:#fff;padding:22px 28px;border-radius:8px 8px 0 0">
+    <div style="font-family:Arial,Helvetica,sans-serif;max-width:640px;margin:auto;color:#17121F">
+      <div style="background:#101526;color:#fff;padding:22px 28px;border-radius:8px 8px 0 0">
         <div style="font-size:18px;font-weight:700">Skyntrix Technologies</div>
         <div style="color:#C4B5FD;font-size:12px">Building Digital Experiences That Drive Growth</div>
         <div style="margin-top:10px;font-size:20px;font-weight:800;letter-spacing:1px">INVOICE</div>
@@ -1165,38 +1252,38 @@ export const buildInvoiceEmailHtml = (invoice) => {
         <table style="width:100%;border-collapse:collapse;margin-bottom:16px">
           <tr>
             <td style="width:50%;vertical-align:top">
-              <div style="font-size:11px;font-weight:700;color:#6D28D9;margin-bottom:4px">BILL TO</div>
+              <div style="font-size:11px;font-weight:700;color:#7200F5;margin-bottom:4px">BILL TO</div>
               <div style="font-weight:700">${escHtml(invoice.clientName)}</div>
-              <div style="color:#6B7280;font-size:12px">${escHtml(invoice.businessName)}<br/>${escHtml(invoice.billingAddress)}<br/>${escHtml(invoice.mobile)}<br/>${escHtml(invoice.email)}</div>
+              <div style="color:#5F5868;font-size:12px">${escHtml(invoice.businessName)}<br/>${escHtml(formatBillingAddress(invoice))}<br/>${escHtml(invoice.mobile)}<br/>${escHtml(invoice.email)}</div>
             </td>
             <td style="vertical-align:top;text-align:right">
-              <div style="font-size:11px;font-weight:700;color:#6D28D9;margin-bottom:4px">PROJECT</div>
+              <div style="font-size:11px;font-weight:700;color:#7200F5;margin-bottom:4px">PROJECT</div>
               <div style="font-weight:700">${escHtml(invoice.projectName)}</div>
-              <div style="color:#6B7280;font-size:12px">Status: ${escHtml(String(invoice.paymentStatus || "pending").toUpperCase())}</div>
+              <div style="color:#5F5868;font-size:12px">Status: ${escHtml(String(invoice.paymentStatus || "pending").toUpperCase())}</div>
             </td>
           </tr>
         </table>
         <table style="width:100%;border-collapse:collapse;font-size:13px">
           <thead>
-            <tr style="background:#0B1120;color:#fff;text-align:left">
+            <tr style="background:#101526;color:#fff;text-align:left">
               <th style="padding:8px 10px">ITEM</th><th style="padding:8px 10px;text-align:center">QTY</th><th style="padding:8px 10px;text-align:right">UNIT PRICE</th><th style="padding:8px 10px;text-align:right">AMOUNT</th>
             </tr>
           </thead>
           <tbody>${rows}</tbody>
         </table>
         <table style="width:100%;margin-top:16px;font-size:13px">
-          <tr><td style="text-align:right;color:#6B7280;padding:3px 8px">Subtotal</td><td style="text-align:right;padding:3px 8px;width:120px">${formatMoney(invoice.subtotal)}</td></tr>
-          <tr><td style="text-align:right;color:#6B7280;padding:3px 8px">Discount</td><td style="text-align:right;padding:3px 8px">- ${formatMoney(invoice.discountAmount)}</td></tr>
-          <tr><td style="text-align:right;color:#6B7280;padding:3px 8px">GST (${Number(invoice.taxRate) || 0}%)</td><td style="text-align:right;padding:3px 8px">${formatMoney(invoice.taxAmount)}</td></tr>
-          <tr style="background:#EDE9FE;font-weight:800;font-size:14px"><td style="padding:8px;text-align:right">GRAND TOTAL</td><td style="padding:8px;text-align:right;color:#6D28D9">${formatMoney(invoice.totalAmount)}</td></tr>
-          <tr><td style="text-align:right;color:#6B7280;padding:3px 8px">Amount Paid</td><td style="text-align:right;padding:3px 8px">${formatMoney(invoice.amountPaid)}</td></tr>
-          <tr><td style="text-align:right;font-weight:700;padding:3px 8px">Balance Due</td><td style="text-align:right;font-weight:700;padding:3px 8px;color:${invoice.balanceDue > 0 ? "#DC2626" : "#059669"}">${formatMoney(invoice.balanceDue)}</td></tr>
+          <tr><td style="text-align:right;color:#5F5868;padding:3px 8px">Subtotal</td><td style="text-align:right;padding:3px 8px;width:120px">${formatMoney(invoice.subtotal)}</td></tr>
+          ${Number(invoice.discountAmount) > 0 ? `<tr><td style="text-align:right;color:#5F5868;padding:3px 8px">Discount</td><td style="text-align:right;padding:3px 8px">- ${formatMoney(invoice.discountAmount)}</td></tr>` : ""}
+          ${Number(invoice.taxAmount) > 0 ? `<tr><td style="text-align:right;color:#5F5868;padding:3px 8px">GST (${Number(invoice.taxRate) || 0}%)</td><td style="text-align:right;padding:3px 8px">${formatMoney(invoice.taxAmount)}</td></tr>` : ""}
+          <tr style="background:#EDE9FE;font-weight:800;font-size:14px"><td style="padding:8px;text-align:right">GRAND TOTAL</td><td style="padding:8px;text-align:right;color:#7200F5">${formatMoney(invoice.totalAmount)}</td></tr>
+          <tr><td style="text-align:right;color:#5F5868;padding:3px 8px">Amount Paid</td><td style="text-align:right;padding:3px 8px">${formatMoney(invoice.amountPaid)}</td></tr>
+          <tr><td style="text-align:right;font-weight:700;padding:3px 8px">Balance Due</td><td style="text-align:right;font-weight:700;padding:3px 8px;color:${invoice.balanceDue > 0 ? "#DC2626" : "#16A34A"}">${formatMoney(invoice.balanceDue)}</td></tr>
         </table>
-        <p style="color:#6B7280;font-size:12px;margin-top:18px">${escHtml(invoice.notes || "")}</p>
-        <p style="border-top:1px solid #E5E7EB;padding-top:12px;font-size:12px;color:#6B7280">${escHtml(invoice.terms || "") || buildTermsHtml()}</p>
-        <p style="text-align:right;margin-top:18px;font-size:13px">For Skyntrix Technologies<br/><strong>Senthil Kumar</strong><br/><span style="color:#6B7280">Founder</span></p>
+        <p style="color:#5F5868;font-size:12px;margin-top:18px">${escHtml(invoice.notes || "")}</p>
+        <p style="border-top:1px solid #E5E7EB;padding-top:12px;font-size:12px;color:#5F5868">${escHtml(invoice.terms || "") || buildTermsHtml(invoice)}</p>
+        <p style="text-align:right;margin-top:18px;font-size:13px">For Skyntrix Technologies<br/><strong>Senthil Kumar</strong><br/><span style="color:#5F5868">Founder</span></p>
       </div>
-      <div style="background:#111827;color:#9CA3AF;font-size:12px;padding:14px 28px;border-radius:0 0 8px 8px">
+      <div style="background:#101526;color:#9CA3AF;font-size:12px;padding:14px 28px;border-radius:0 0 8px 8px">
         ${escHtml(COMPANY.website)} | ${escHtml(COMPANY.email)} | ${escHtml(COMPANY.phone)}
       </div>
     </div>`;

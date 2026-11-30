@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   FaSearch, FaEye, FaTrash, FaDownload, FaWhatsapp, FaEnvelope, FaFileInvoice, FaFileAlt, FaCheckCircle,
+  FaFileExport, FaEdit, FaCopy,
 } from "react-icons/fa";
 import { FaReceipt } from "react-icons/fa6";
 import { adminGet, adminPost, adminDelete } from "../../api";
@@ -12,8 +13,10 @@ import InvoiceStatCards from "../../components/invoices/InvoiceStatCards";
 import GenerateReceiptModal from "../../components/receipts/GenerateReceiptModal";
 import {
   INVOICE_STATUS_OPTIONS, INVOICE_PAYMENT_STATUS_OPTIONS, INVOICE_TYPE_OPTIONS, INVOICE_SORT_OPTIONS,
-  formatMoney, formatMobileNumber, formatDate, downloadInvoicePdf, isOverdue,
+  formatMoney, formatMobileNumber, formatDate, downloadInvoicePdf, exportInvoicesCsv, isOverdue,
 } from "../../utils/invoice";
+
+const TYPE_LABEL = Object.fromEntries(INVOICE_TYPE_OPTIONS.map((o) => [o.value, o.label]));
 
 const STATUS_BADGE = {
   draft: "bg-amber-100 text-amber-700 border-amber-200",
@@ -54,6 +57,7 @@ export default function Invoices() {
   const [sendChannel, setSendChannel] = useState("whatsapp");
   const [receiptTarget, setReceiptTarget] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const isManager = ["super-admin", "admin"].includes(admin?.role);
   const canDelete = isManager || !!admin?.permissions?.delete;
@@ -145,6 +149,31 @@ export default function Invoices() {
     }
   };
 
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      await exportInvoicesCsv(queryParams);
+      toast.ok("Invoices exported");
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleDuplicate = async (row) => {
+    setBusy(true);
+    try {
+      const res = await adminPost(`/invoices/${row._id}/duplicate`, {});
+      toast.ok(`Duplicated as ${res.data?.invoiceNumber || "a new draft"}`);
+      navigate(`/admin/invoices/${res.data._id}/edit`);
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleMarkPaid = async (row) => {
     setBusy(true);
     try {
@@ -167,9 +196,14 @@ export default function Invoices() {
         title="Invoices"
         subtitle="Generate branded invoices from approved quotations, track payments and send reminders."
         action={
-          <Button onClick={() => navigate("/admin/invoices/create")}>
-            <FaFileInvoice className="h-4 w-4" /> New Invoice
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" onClick={handleExport} loading={exporting}>
+              <FaFileExport className="h-4 w-4" /> Export
+            </Button>
+            <Button onClick={() => navigate("/admin/invoices/create")}>
+              <FaFileInvoice className="h-4 w-4" /> New Invoice
+            </Button>
+          </div>
         }
       />
 
@@ -211,11 +245,14 @@ export default function Invoices() {
                   <th className="px-4 py-3 text-left font-semibold text-ink/60">Invoice</th>
                   <th className="px-4 py-3 text-left font-semibold text-ink/60">Client</th>
                   <th className="px-4 py-3 text-left font-semibold text-ink/60">Project</th>
-                  <th className="px-4 py-3 text-right font-semibold text-ink/60">Total</th>
+                  <th className="px-4 py-3 text-left font-semibold text-ink/60">Type</th>
+                  <th className="px-4 py-3 text-left font-semibold text-ink/60">Invoice Date</th>
+                  <th className="px-4 py-3 text-left font-semibold text-ink/60">Due Date</th>
+                  <th className="px-4 py-3 text-right font-semibold text-ink/60">Amount</th>
+                  <th className="px-4 py-3 text-right font-semibold text-ink/60">Paid</th>
                   <th className="px-4 py-3 text-right font-semibold text-ink/60">Balance</th>
                   <th className="px-4 py-3 text-left font-semibold text-ink/60">Status</th>
                   <th className="px-4 py-3 text-left font-semibold text-ink/60">Payment</th>
-                  <th className="px-4 py-3 text-left font-semibold text-ink/60">Due</th>
                   <th className="px-4 py-3 text-right font-semibold text-ink/60">Actions</th>
                 </tr>
               </thead>
@@ -228,7 +265,6 @@ export default function Invoices() {
                           <FaFileAlt className="h-3.5 w-3.5" />
                         </span>
                         <span className="font-semibold text-primary">{row.invoiceNumber}</span>
-                        <span className="rounded bg-base px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-ink/50">{row.type}</span>
                       </div>
                     </td>
                     <td className="px-4 py-3">
@@ -238,20 +274,32 @@ export default function Invoices() {
                     <td className="max-w-[200px] px-4 py-3">
                       <span className="line-clamp-1 text-ink/70" title={row.projectName}>{row.projectName}</span>
                     </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <span className="rounded bg-base px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-ink/50">{TYPE_LABEL[row.type] || row.type}</span>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-ink/50">{formatDate(row.invoiceDate)}</td>
+                    <td className={`whitespace-nowrap px-4 py-3 ${isOverdue(row) ? "font-semibold text-red-600" : "text-ink/50"}`}>{formatDate(row.dueDate)}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-ink">{formatMoney(row.totalAmount)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right text-emerald-600">{formatMoney(row.amountPaid)}</td>
                     <td className={`whitespace-nowrap px-4 py-3 text-right font-semibold ${Number(row.balanceDue) > 0 ? "text-red-600" : "text-emerald-600"}`}>{formatMoney(row.balanceDue)}</td>
                     <td className="px-4 py-3">
                       <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize ${STATUS_BADGE[row.status] || STATUS_BADGE.draft}`}>{row.status}</span>
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize ${PAY_BADGE[row.paymentStatus] || PAY_BADGE.pending}`}>{row.paymentStatus}</span>
+                      <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${PAY_BADGE[row.paymentStatus] || PAY_BADGE.pending}`}>
+                        {row.paymentStatus === "partial" ? "Partially Paid" : row.paymentStatus}
+                      </span>
                     </td>
-                    <td className={`whitespace-nowrap px-4 py-3 ${isOverdue(row) ? "font-semibold text-red-600" : "text-ink/50"}`}>{formatDate(row.dueDate)}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-1">
                         <button onClick={() => navigate(`/admin/invoices/${row._id}`)} className="rounded-md p-2 text-ink/50 hover:bg-primary/10 hover:text-primary" title="View details">
                           <FaEye className="h-3.5 w-3.5" />
                         </button>
+                        {row.status === "draft" && (
+                          <button onClick={() => navigate(`/admin/invoices/${row._id}/edit`)} className="rounded-md p-2 text-ink/50 hover:bg-primary/10 hover:text-primary" title="Edit draft">
+                            <FaEdit className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                         <button onClick={() => handleDownload(row)} className="rounded-md p-2 text-ink/50 hover:bg-primary/10 hover:text-primary" title="Download PDF">
                           <FaDownload className="h-3.5 w-3.5" />
                         </button>
@@ -268,6 +316,9 @@ export default function Invoices() {
                             <FaReceipt className="h-3.5 w-3.5" />
                           </button>
                         )}
+                        <button onClick={() => handleDuplicate(row)} className="rounded-md p-2 text-ink/50 hover:bg-primary/10 hover:text-primary" title="Duplicate invoice">
+                          <FaCopy className="h-3.5 w-3.5" />
+                        </button>
                         {canDelete && (
                           <button onClick={() => setDeleteTarget(row._id)} className="rounded-md p-2 text-ink/50 hover:bg-red-50 hover:text-red-600" title="Delete">
                             <FaTrash className="h-3.5 w-3.5" />
