@@ -504,7 +504,13 @@ const drawInfoCard = (doc, quotation) => {
     pair.forEach(([label, value], col) => {
       const x = col === 0 ? leftX : rightX;
       doc.font(F.bold).fontSize(7).fillColor(COLORS.label).text(label, x, ry, { width: labelW, lineBreak: false });
-      const displayValue = truncateToWidth(doc, value || "—", F.regular, 8.5, valueW);
+      // Flatten embedded newlines first: `lineBreak: false` only disables
+      // automatic width-based wrapping, it does NOT stop PDFKit from still
+      // breaking on a literal "\n" in the value - a multi-line Payment Terms
+      // entry would otherwise still render as multiple lines and overlap the
+      // row below it.
+      const singleLineValue = String(value || "—").replace(/\s*\n+\s*/g, " ").trim() || "—";
+      const displayValue = truncateToWidth(doc, singleLineValue, F.regular, 8.5, valueW);
       doc.font(F.regular).fontSize(8.5).fillColor(COLORS.ink).text(displayValue, x + labelW, ry, { width: valueW, lineBreak: false });
     });
   });
