@@ -499,12 +499,12 @@ const RECEIPT_TERMS = [
 ];
 
 /**
- * Terms & Conditions flows inline between Payment Details and the signature
- * block, like every other section - no forced page break. It only spills
- * onto a further page via the normal ensureSpace check if it genuinely
- * doesn't fit.
+ * Terms & Conditions sits between Payment Details and the signature block,
+ * but always starts at the top of a fresh page rather than wherever Payment
+ * Details happens to end mid-page.
  */
 const drawReceiptTerms = (doc) => {
+  doc.addPage();
   drawSectionTitle(doc, "Terms & Conditions");
   const numW = 18;
   const textW = CONTENT_WIDTH - numW;
