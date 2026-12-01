@@ -1,3 +1,4 @@
+import { FaBullseye, FaEye } from "react-icons/fa6";
 import Seo from "../components/Seo";
 import PageHero from "../components/PageHero";
 import HeroCinematicArt from "../components/HeroCinematicArt";
@@ -61,17 +62,15 @@ export default function About() {
 
             <div className="mt-5 space-y-4 text-ink/60 leading-relaxed">
               <p>
-                Skyntrix Technologies is a newly launched digital agency founded in 2026
-                with a mission to help businesses establish a strong digital presence
-                through innovative websites, mobile applications, branding, and digital
-                marketing solutions.
+                Skyntrix Technologies is a digital agency built to help businesses
+                establish a strong, lasting digital presence through innovative websites,
+                mobile applications, branding, and digital marketing solutions.
               </p>
 
               <p>
-                Although we are at the beginning of our journey, our passionate team of
-                four professionals combines creativity, modern technologies, and
-                customer-focused thinking to deliver reliable, scalable, and high-quality
-                digital solutions for startups and growing businesses.
+                Our team combines creativity, modern technology, and customer-focused
+                thinking to deliver reliable, scalable, and high-quality digital solutions
+                for startups and growing businesses.
               </p>
 
               <p>
@@ -82,7 +81,7 @@ export default function About() {
             </div>
             <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
               {achievements.map((a) => (
-                <div key={a.label} className="rounded-2xl bg-white p-4 text-center shadow-card">
+                <div key={a.label} className="rounded-2xl border-t-2 border-primary/30 bg-white p-4 text-center shadow-card">
                   <div className="font-display text-2xl font-bold text-gradient">{a.value}</div>
                   <div className="mt-1 text-xs text-ink/50">{a.label}</div>
                 </div>
@@ -92,6 +91,9 @@ export default function About() {
           <Reveal delay={0.15}>
             <div className="space-y-5">
               <div className="card p-8">
+                <span className="mb-4 grid h-11 w-11 place-items-center rounded-xl bg-primary-gradient text-white">
+                  <FaBullseye className="h-5 w-5" />
+                </span>
                 <h3 className="heading-md text-ink">Our Mission</h3>
                 <p className="mt-3 text-ink/60">
                   Our mission is to empower startups and businesses with modern digital
@@ -100,6 +102,9 @@ export default function About() {
                 </p>
               </div>
               <div className="card p-8">
+                <span className="mb-4 grid h-11 w-11 place-items-center rounded-xl bg-primary-gradient text-white">
+                  <FaEye className="h-5 w-5" />
+                </span>
                 <h3 className="heading-md text-ink">Our Vision</h3>
                 <p className="mt-3 text-ink/60">
                   Our vision is to become a trusted digital technology partner by delivering
@@ -130,7 +135,7 @@ export default function About() {
             {values.map((v, i) => (
               <Reveal key={v.title} delay={i * 0.05}>
                 <div className="card h-full p-8 hover:-translate-y-1 hover:shadow-soft">
-                  <span className="mb-4 inline-block rounded-xl bg-primary/10 px-3 py-1 text-xs font-bold uppercase tracking-wide text-primary">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="mb-4 inline-block rounded-xl bg-primary-gradient px-3 py-1 text-xs font-bold uppercase tracking-wide text-white">{String(i + 1).padStart(2, "0")}</span>
                   <h3 className="heading-md text-ink">{v.title}</h3>
                   <p className="mt-3 text-ink/60">{v.desc}</p>
                 </div>

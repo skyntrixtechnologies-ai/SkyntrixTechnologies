@@ -50,6 +50,8 @@ function PublicShell() {
             <Route path="/portfolio" element={<Portfolio />} />
             <Route path="/portfolio/:slug" element={<ProjectDetail />} />
             <Route path="/pricing" element={<Pricing />} />
+            {/* "Our Solutions" nav item - same page as Pricing, no duplicate content. */}
+            <Route path="/solutions" element={<Pricing />} />
             <Route path="/blog" element={<Blog />} />
             <Route path="/blog/:slug" element={<BlogPost />} />
             <Route path="/careers" element={<Careers />} />

@@ -7,12 +7,11 @@ import { useConsult } from "./ConsultModal";
 import { SITE, telLink } from "../config/site";
 
 const links = [
-  { to: "/", label: "Home" },
-  { to: "/about", label: "About" },
-  { to: "/services", label: "Services" },
-  { to: "/portfolio", label: "Portfolio" },
-  { to: "/pricing", label: "Pricing" },
-  { to: "/blog", label: "Blog" },
+  { to: "/about", label: "Who We Are" },
+  { to: "/services", label: "What We Do" },
+  { to: "/portfolio", label: "Our Work" },
+  { to: "/solutions", label: "Our Solutions" },
+  { to: "/blog", label: "Insights" },
   { to: "/careers", label: "Careers" },
   { to: "/contact", label: "Contact" }
 ];
@@ -60,7 +59,6 @@ export default function Navbar() {
             <NavLink
               key={l.to}
               to={l.to}
-              end={l.to === "/"}
               className={({ isActive }) =>
                 `rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors duration-200 xl:px-4 ${
                   isActive ? "bg-lavender text-primary" : "text-muted hover:bg-lavender/60 hover:text-ink"
@@ -112,8 +110,7 @@ export default function Navbar() {
                 <NavLink
                   key={l.to}
                   to={l.to}
-                  end={l.to === "/"}
-                  className={({ isActive }) =>
+                      className={({ isActive }) =>
                     `rounded-xl px-4 py-3 text-base font-medium transition-colors ${
                       isActive ? "bg-lavender text-primary" : "text-ink/80 hover:bg-lavender hover:text-primary"
                     }`

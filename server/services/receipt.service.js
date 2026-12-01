@@ -32,10 +32,39 @@ import logger from "../utils/logger.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export const RECEIPTS_DIR = path.join(__dirname, "..", "uploads", "receipts");
-// Server-local copy of client/public/seal.png (same pattern as LOGO_PATH) so
-// the PDF generator can load it regardless of whether the client's public
-// folder is deployed alongside the server.
+// Server-local copy of client/public/seal.png (same pattern as LOGO_PATH) -
+// the fallback source if the Cloudinary fetch below ever fails.
 const SEAL_PATH = path.join(__dirname, "..", "assets", "seal.png");
+// Hosted on Cloudinary (uploaded from client/public/seal.png).
+const SEAL_CLOUDINARY_URL = "https://res.cloudinary.com/rp6mlhsc/image/upload/v1796122138/skyntrix/brand/seal.png";
+
+let sealImagePromise = null;
+/**
+ * Load the company seal from Cloudinary, cached in memory for the life of
+ * the process (it never changes at runtime, so one fetch covers every
+ * receipt generated after the first). Falls back to the server-local copy
+ * if Cloudinary is ever unreachable, so a network blip can never break
+ * receipt generation.
+ */
+const loadSealImage = () => {
+  if (!sealImagePromise) {
+    sealImagePromise = fetch(SEAL_CLOUDINARY_URL)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.arrayBuffer();
+      })
+      .then((buf) => Buffer.from(buf))
+      .catch((err) => {
+        logger.warn(`[Receipt] seal fetch from Cloudinary failed, using local copy: ${err.message}`);
+        try {
+          return fs.readFileSync(SEAL_PATH);
+        } catch (_) {
+          return null;
+        }
+      });
+  }
+  return sealImagePromise;
+};
 
 // Brand typography — same Inter family as quotation.service.js /
 // invoice.service.js so all three documents render with one type system.
@@ -464,7 +493,7 @@ const drawNotes = (doc, receipt) => {
 
 const SEAL_SIZE = 100;
 
-const drawSignature = (doc) => {
+const drawSignature = (doc, sealImage) => {
   const y = doc.y;
   const rightX = PAGE_WIDTH - MARGIN - 190;
   const rightW = 190;
@@ -475,11 +504,12 @@ const drawSignature = (doc) => {
   doc.font(F.regular).fontSize(8).fillColor(COLORS.muted).text("Authorized Signatory", rightX, y + 38);
   doc.font(F.bold).fontSize(10).fillColor(COLORS.ink).text(`${COMPANY.founder} (${COMPANY.founderTitle})`, rightX, y + 51);
 
-  // Company seal on the left - the real asset, never stretched (width-only
-  // sizing lets PDFKit scale height proportionally).
+  // Company seal on the left - the real asset (from Cloudinary, see
+  // loadSealImage), never stretched (width-only sizing lets PDFKit scale
+  // height proportionally).
   try {
-    if (fs.existsSync(SEAL_PATH)) {
-      doc.image(SEAL_PATH, MARGIN, y, { width: SEAL_SIZE });
+    if (sealImage) {
+      doc.image(sealImage, MARGIN, y, { width: SEAL_SIZE });
     }
   } catch (err) {
     logger.warn(`[Receipt] seal render skipped: ${err.message}`);
@@ -561,6 +591,7 @@ export const generateReceiptPdf = async (receipt) => {
   const filename = `${receipt.receiptNumber}.pdf`;
   const filePath = path.join(RECEIPTS_DIR, filename);
   const fileUrl = `${String(env.uploadUrl).replace(/\/+$/, "")}/uploads/receipts/${filename}`;
+  const sealImage = await loadSealImage();
 
   const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
   try {
@@ -585,7 +616,7 @@ export const generateReceiptPdf = async (receipt) => {
       drawReceiptTerms(doc);
 
       ensureSpace(doc, SIGNATURE_HEIGHT);
-      drawSignature(doc);
+      drawSignature(doc, sealImage);
 
       // Notes is anchored above the fixed footer (see drawNotes).
       drawNotes(doc, receipt);

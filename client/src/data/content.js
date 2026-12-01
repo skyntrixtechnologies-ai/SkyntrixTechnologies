@@ -173,22 +173,22 @@ export const values = [
 
 export const timeline = [
   {
-    year: "2026",
+    year: "Q1 2026",
     title: "Company Founded",
     desc: "Skyntrix Technologies was established with a vision to build modern digital solutions for businesses."
   },
   {
-    year: "2026",
+    year: "Q2 2026",
     title: "Core Team Formed",
-    desc: "A passionate team of four professionals came together with expertise in web development, mobile apps, UI/UX, and digital marketing."
+    desc: "A dedicated, multidisciplinary team came together spanning web development, mobile apps, UI/UX, and digital marketing."
   },
   {
-    year: "2026",
+    year: "Q3 2026",
     title: "First Client Projects",
     desc: "Successfully delivered our initial client projects while focusing on quality, innovation, and customer satisfaction."
   },
   {
-    year: "Future",
+    year: "Ongoing",
     title: "Growing Together",
     desc: "Our goal is to expand globally, build lasting partnerships, and become a trusted technology company."
   }
