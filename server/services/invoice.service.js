@@ -910,6 +910,17 @@ const drawFooter = (doc, pageIndex, totalPages) => {
   doc.font(F.semibold).fontSize(7.5).fillColor("#9CA3AF").text(pageLabel, PAGE_WIDTH - MARGIN - doc.widthOfString(pageLabel), y + 22, { lineBreak: false });
 };
 
+/**
+ * Premium double-line border framing the whole page: a subtle outer hairline
+ * plus a bolder brand-purple inner line, inset from the true page edge.
+ * Drawn last (after the footer) so it reads as one continuous frame over
+ * the header/footer bands too, on every page. Matches quotation.service.js.
+ */
+const drawPageBorder = (doc) => {
+  doc.roundedRect(9, 9, PAGE_WIDTH - 18, PAGE_HEIGHT - 18, 4).lineWidth(0.75).strokeColor(COLORS.border).stroke();
+  doc.roundedRect(13, 13, PAGE_WIDTH - 26, PAGE_HEIGHT - 26, 3).lineWidth(1.1).strokeColor(COLORS.primary).stroke();
+};
+
 // ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
@@ -975,6 +986,7 @@ export const generateInvoicePdf = async (invoice) => {
         doc.switchToPage(i);
         if (stamp) drawWatermark(doc, stamp.text, stamp.color);
         drawFooter(doc, i + 1, totalPages);
+        drawPageBorder(doc);
       }
       doc.switchToPage(totalPages - 1);
 
