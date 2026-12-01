@@ -35,7 +35,7 @@ export default function About() {
         description="Learn about Skyntrix Technologies — a digital agency in Madurai building premium websites, mobile apps, branding and SEO solutions for businesses across India."
         breadcrumbs={[
           { name: "Home", url: "/" },
-          { name: "About" }
+          { name: "Who We Are" }
         ]}
         keywords={[
           "Software Company in Madurai",
@@ -47,7 +47,7 @@ export default function About() {
       <PageHero
         title="About Skyntrix"
         subtitle="The people, craft and values behind the brands we grow."
-        crumb="About"
+        crumb="Who We Are"
         art={<HeroCinematicArt />}
       />
 
