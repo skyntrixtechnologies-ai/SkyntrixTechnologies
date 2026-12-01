@@ -499,12 +499,12 @@ const RECEIPT_TERMS = [
 ];
 
 /**
- * Terms & Conditions always starts on its own fresh page (never sharing the
- * receipt page), so a hard page break comes first. Long content simply flows
- * onto further pages via the normal ensureSpace page-break on each item.
+ * Terms & Conditions flows inline between Payment Details and the signature
+ * block, like every other section - no forced page break. It only spills
+ * onto a further page via the normal ensureSpace check if it genuinely
+ * doesn't fit.
  */
 const drawReceiptTerms = (doc) => {
-  doc.addPage();
   drawSectionTitle(doc, "Terms & Conditions");
   const numW = 18;
   const textW = CONTENT_WIDTH - numW;
@@ -582,14 +582,13 @@ export const generateReceiptPdf = async (receipt) => {
       drawAmountReceived(doc, receipt);
       drawPaymentSummary(doc, receipt);
       drawPaymentDetails(doc, receipt);
+      drawReceiptTerms(doc);
 
       ensureSpace(doc, SIGNATURE_HEIGHT);
       drawSignature(doc);
 
-      // Notes is anchored above the fixed footer (see drawNotes), then Terms
-      // & Conditions always starts on its own fresh page after it.
+      // Notes is anchored above the fixed footer (see drawNotes).
       drawNotes(doc, receipt);
-      drawReceiptTerms(doc);
 
       const { count: totalPages } = doc.bufferedPageRange();
       for (let i = 0; i < totalPages; i += 1) {
