@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { FaArrowLeft, FaArrowRight } from "react-icons/fa6";
 import SectionHeading from "../components/SectionHeading";
 import ServiceCard from "../components/ServiceCard";
+import Coverflow from "../components/ui/coverflow";
 import Reveal from "../components/Reveal";
 import { useConsult } from "../components/ConsultModal";
 import { useSiteData } from "../lib/SiteDataContext";
@@ -124,12 +125,15 @@ export default function ServicesOverview() {
           subtitle="From your first online presence to complex business applications, we help turn ideas into practical digital products."
         />
 
-        {/* Mobile: plain stacked cards, normal page scroll only - no separate
-            horizontal-scroll/autoplay gesture, no Reveal re-trigger glitch. */}
-        <div className="grid gap-5 sm:hidden">
-          {services.map((s) => (
-            <ServiceCard key={s.slug} service={s} showFeatures />
-          ))}
+        {/* Mobile: the same cards in a swipeable 3D coverflow. No autoplay, and
+            vertical swipes still scroll the page. */}
+        <div className="sm:hidden">
+          <Coverflow
+            label="Our services"
+            items={services}
+            getKey={(s) => s.slug}
+            renderItem={(s) => <ServiceCard service={s} showFeatures />}
+          />
         </div>
 
         {/* sm and up: autoplaying horizontal carousel, where there's room for it. */}

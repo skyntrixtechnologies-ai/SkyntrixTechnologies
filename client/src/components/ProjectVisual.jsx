@@ -43,9 +43,11 @@ export default function ProjectVisual({ image, label, className }) {
           <Icon name="globe" className="h-9 w-9" />
         </div>
       </div>
-      <div className="absolute bottom-3 left-4 rounded-lg bg-white/15 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
-        {titleCase(label)}
-      </div>
+      {label && (
+        <div className="absolute bottom-3 left-4 rounded-lg bg-white/15 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
+          {titleCase(label)}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#0D0917" />
+  <title>No Internet Connection | Skyntrix Technologies</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 32px 16px; text-align: center; color: #fff;
+      font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
+      background: #0D0917 radial-gradient(125% 135% at 50% 20%, #0D0917 30%, #1B0B3A 45%, #3B0F80 57%, #7200F5 68%, #8A00F5 76%, #2048F5 88%, #0D0917 100%);
+    }
+    main { max-width: 32rem; }
+    .icon { width: 96px; height: 96px; margin: 0 auto 32px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.1); }
+    h1 { font-size: clamp(1.875rem, 6vw, 3rem); line-height: 1.15; }
+    p { margin-top: 16px; line-height: 1.6; color: rgba(255,255,255,.75); }
+    button { margin-top: 32px; border: 0; border-radius: 999px; padding: 13px 28px; font-family: inherit; font-size: 1rem; font-weight: 600; color: #fff; cursor: pointer; background: linear-gradient(135deg, #7200F5, #8A00F5 30%, #2048F5); }
+    button:focus-visible { outline: 3px solid #C084FC; outline-offset: 3px; }
+    small { display: block; margin-top: 32px; color: rgba(255,255,255,.6); }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="icon" aria-hidden="true">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 20h.01M8.5 16.43a5 5 0 0 1 7 0M5 12.86a10 10 0 0 1 5.17-2.69M19 12.86a10 10 0 0 0-2-1.52M2 8.82a15 15 0 0 1 4.18-2.64M22 8.82a15 15 0 0 0-11.29-3.76M2 2l20 20" />
+      </svg>
+    </div>
+    <h1>No internet connection</h1>
+    <p>You seem to be offline. Check your Wi-Fi or mobile data — this page reloads as soon as you reconnect.</p>
+    <button type="button" onclick="location.reload()">Try Again</button>
+    <small>Skyntrix Technologies</small>
+  </main>
+  <script>addEventListener("online", function () { location.reload(); });</script>
+</body>
+</html>

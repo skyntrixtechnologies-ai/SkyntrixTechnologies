@@ -5,16 +5,7 @@ import { FaBars, FaXmark, FaPhone, FaArrowRight } from "react-icons/fa6";
 import Logo from "./Logo";
 import { useConsult } from "./ConsultModal";
 import { SITE, telLink } from "../config/site";
-
-const links = [
-  { to: "/about", label: "Who We Are" },
-  { to: "/services", label: "What We Do" },
-  { to: "/portfolio", label: "Our Work" },
-  { to: "/solutions", label: "Our Solutions" },
-  { to: "/blog", label: "Insights" },
-  { to: "/careers", label: "Careers" },
-  { to: "/contact", label: "Contact" }
-];
+import { NAV_LINKS } from "../config/navigation";
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
@@ -55,7 +46,7 @@ export default function Navbar() {
         <Logo full />
 
         <div className="hidden items-center gap-0.5 rounded-full border border-line/70 bg-white/70 p-1 lg:flex">
-          {links.map((l) => (
+          {NAV_LINKS.map((l) => (
             <NavLink
               key={l.to}
               to={l.to}
@@ -106,7 +97,7 @@ export default function Navbar() {
             className="overflow-hidden border-t border-line bg-white/95 backdrop-blur-xl lg:hidden"
           >
             <div className="container-x flex max-h-[calc(100dvh-5rem)] flex-col gap-1 overflow-y-auto py-4">
-              {links.map((l) => (
+              {NAV_LINKS.map((l) => (
                 <NavLink
                   key={l.to}
                   to={l.to}

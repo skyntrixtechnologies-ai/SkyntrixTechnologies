@@ -347,3 +347,31 @@
   border-radius: 8px;
 }
 
+
+/* 404 page: keep everything on one screen on short viewports instead of scrolling. */
+@media (max-height: 700px) {
+  section.notfound-screen {
+    padding-block: 0.5rem;
+  }
+  .notfound-screen .notfound-lottie {
+    max-width: 170px;
+  }
+  .notfound-screen .notfound-code {
+    font-size: 3rem;
+    line-height: 1;
+  }
+  .notfound-screen .notfound-title {
+    margin-top: 0.5rem;
+    font-size: 1.25rem;
+  }
+  .notfound-screen .notfound-copy {
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+  }
+  .notfound-screen .notfound-actions {
+    margin-top: 1rem;
+  }
+  .notfound-screen .notfound-links {
+    margin-top: 1rem;
+  }
+}

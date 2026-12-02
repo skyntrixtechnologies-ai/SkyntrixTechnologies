@@ -18,15 +18,7 @@ import { useConsult } from "./ConsultModal";
 import { SITE, whatsAppLink, telLink } from "../config/site";
 import { useSiteData } from "../lib/SiteDataContext";
 import { services as staticServices } from "../data/services";
-
-const quick = [
-  { label: "About Us", to: "/about" },
-  { label: "Services", to: "/services" },
-  { label: "Portfolio", to: "/portfolio" },
-  { label: "Pricing", to: "/pricing" },
-  { label: "Blog", to: "/blog" },
-  { label: "Contact", to: "/contact" }
-];
+import { NAV_LINKS } from "../config/navigation";
 
 const industriesList = [
   { label: "Education", to: "/industries/education" },
@@ -75,7 +67,7 @@ export default function Footer() {
     <footer className="relative overflow-hidden">
       {/* Decorative skyline-hill band — sits on the page background so the
           hill's valleys show through, with the hill itself in solid purple. */}
-      <div className="relative h-32 w-full overflow-visible sm:h-40" aria-hidden="true">
+      <div className="relative h-16 w-full overflow-visible sm:h-20" aria-hidden="true">
         <svg viewBox="0 0 1440 220" preserveAspectRatio="none" className="absolute inset-x-0 top-0 h-full w-full">
           <path d={HILL_PATH} fill="#3B0B6E" />
         </svg>
@@ -85,9 +77,9 @@ export default function Footer() {
         <div className="pointer-events-none absolute -left-32 bottom-0 h-80 w-80 rounded-full bg-primary/20 blur-[110px]" aria-hidden="true" />
         <div className="pointer-events-none absolute -right-32 top-0 h-80 w-80 rounded-full bg-secondary/20 blur-[110px]" aria-hidden="true" />
 
-        <div className="container-x relative pt-10">
+        <div className="container-x relative pt-6">
         {/* Enquiry strip — a bright card floating on the dark footer */}
-        <div className="relative flex flex-col items-start justify-between gap-6 overflow-hidden rounded-3xl bg-white p-6 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.5)] sm:p-8 md:flex-row md:items-center">
+        <div className="relative flex flex-col items-start justify-between gap-4 overflow-hidden rounded-3xl bg-white p-5 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.5)] sm:p-6 md:flex-row md:items-center">
           <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
           <div className="relative">
             <p className="font-display text-xl font-bold text-ink sm:text-2xl">Have a project in mind?</p>
@@ -103,15 +95,15 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-12 lg:gap-8">
+        <div className="grid gap-8 py-10 sm:grid-cols-2 lg:grid-cols-12 lg:gap-8">
           <div className="sm:col-span-2 lg:col-span-3">
             <Logo dark />
-            <p className="mt-4 font-display text-base font-semibold text-white">{SITE.tagline}.</p>
+            <p className="mt-3 font-display text-base font-semibold text-white">{SITE.tagline}.</p>
             <p className="mt-2 max-w-sm text-sm leading-relaxed text-white/55">
               Websites, mobile apps and custom software for growing businesses — designed and built in Madurai.
             </p>
             {socials.length > 0 && (
-              <div className="mt-6 flex flex-wrap gap-2.5">
+              <div className="mt-5 flex flex-wrap gap-2.5">
                 {socials.map((s) => (
                   <a
                     key={s.label}
@@ -130,7 +122,7 @@ export default function Footer() {
 
           <nav aria-label="Services" className="lg:col-span-2">
             <h2 className={heading}>Services</h2>
-            <ul className="mt-7 space-y-2.5">
+            <ul className="mt-5 space-y-2">
               {list.map((s) => (
                 <li key={s.slug}><FooterLink to={`/services/${s.slug}`}>{s.label}</FooterLink></li>
               ))}
@@ -139,8 +131,8 @@ export default function Footer() {
 
           <nav aria-label="Company" className="lg:col-span-2">
             <h2 className={heading}>Company</h2>
-            <ul className="mt-7 space-y-2.5">
-              {quick.map((l) => (
+            <ul className="mt-5 space-y-2">
+              {NAV_LINKS.map((l) => (
                 <li key={l.to}><FooterLink to={l.to}>{l.label}</FooterLink></li>
               ))}
             </ul>
@@ -148,7 +140,7 @@ export default function Footer() {
 
           <nav aria-label="Industries" className="lg:col-span-2">
             <h2 className={heading}>Industries</h2>
-            <ul className="mt-7 space-y-2.5">
+            <ul className="mt-5 space-y-2">
               {industriesList.map((l) => (
                 <li key={l.to}><FooterLink to={l.to}>{l.label}</FooterLink></li>
               ))}
@@ -157,7 +149,7 @@ export default function Footer() {
 
           <div className="sm:col-span-2 lg:col-span-3">
             <h2 className={heading}>Get in Touch</h2>
-            <ul className="mt-7 space-y-4 text-sm text-white/55">
+            <ul className="mt-5 space-y-3 text-sm text-white/55">
               <li className="flex items-start gap-3">
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/10 text-primary-300"><FaLocationDot className="h-3.5 w-3.5" /></span>
                 <span className="pt-1.5">{SITE.address.full}</span>
@@ -175,14 +167,14 @@ export default function Footer() {
                 <span className="pt-1.5">{SITE.hours}</span>
               </li>
             </ul>
-            <h2 className={`${heading} mt-9`}>Newsletter</h2>
-            <div className="mt-7">
+            <h2 className={`${heading} mt-7`}>Newsletter</h2>
+            <div className="mt-5">
               <Newsletter />
             </div>
           </div>
         </div>
 
-        <div className="flex flex-col items-center justify-between gap-4 border-t border-white/10 py-7 text-center text-xs text-white/45 sm:flex-row sm:text-left">
+        <div className="flex flex-col items-center justify-between gap-3 border-t border-white/10 py-5 text-center text-xs text-white/45 sm:flex-row sm:text-left">
           <p>© {new Date().getFullYear()} {SITE.name}. All rights reserved.</p>
           <div className="flex gap-5">
             <Link to="/privacy" className="transition-colors hover:text-white">Privacy Policy</Link>

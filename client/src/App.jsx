@@ -4,6 +4,7 @@ import { HelmetProvider } from "react-helmet-async";
 import { MotionConfig } from "framer-motion";
 import { ConsultProvider } from "./components/ConsultModal";
 import { SiteDataProvider } from "./lib/SiteDataContext";
+import { PageChromeProvider, usePageChrome } from "./lib/PageChrome";
 import SplashScreen from "./components/SplashScreen";
 import ScrollToTop from "./components/ScrollToTop";
 import Navbar from "./components/Navbar";
@@ -11,6 +12,7 @@ import Footer from "./components/Footer";
 import StickyWhatsApp from "./components/StickyWhatsApp";
 import FloatingContactWidget from "./components/FloatingContactWidget";
 import ExitIntentPopup from "./components/ExitIntentPopup";
+import OfflineGate from "./components/OfflineGate";
 
 import Home from "./pages/Home";
 import About from "./pages/About";
@@ -33,11 +35,17 @@ import AuthorPage from "./pages/AuthorPage";
 
 import AdminRoutes from "./admin/AdminRoutes";
 
+function SiteFooter() {
+  const { hideFooter } = usePageChrome();
+  return hideFooter ? null : <Footer />;
+}
+
 function PublicShell() {
   return (
     <SiteDataProvider>
       {/* Honour the OS "reduce motion" setting for every Framer Motion animation on the public site. */}
       <MotionConfig reducedMotion="user">
+      <PageChromeProvider>
       <ConsultProvider>
         <ScrollToTop />
         <Navbar />
@@ -64,11 +72,12 @@ function PublicShell() {
             <Route path="*" element={<NotFound />} />
           </Routes>
         </main>
-        <Footer />
+        <SiteFooter />
         {/* <StickyWhatsApp /> */}
         <FloatingContactWidget />
         <ExitIntentPopup />
       </ConsultProvider>
+      </PageChromeProvider>
       </MotionConfig>
     </SiteDataProvider>
   );
@@ -82,6 +91,7 @@ export default function App() {
   return (
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <HelmetProvider>
+        <OfflineGate />
         {!splashDone && <SplashScreen onComplete={() => setSplashDone(true)} />}
         <Routes>
           <Route path="/invoice/:id" element={<InvoiceView />} />
