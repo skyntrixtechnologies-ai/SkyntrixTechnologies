@@ -46,9 +46,9 @@ function rowGeometry(stageWidth) {
 }
 
 // Tablet and desktop: a fan with two cards on each side.
-function fanGeometry(stageWidth, maxCardWidth = 620) {
+function fanGeometry(stageWidth) {
   if (stageWidth < 640) return rowGeometry(stageWidth);
-  const width = Math.round(Math.min(maxCardWidth, stageWidth * 0.54));
+  const width = Math.round(Math.min(620, stageWidth * 0.54));
   const height = cardHeight(width);
 
   // Furthest a card at this pose can move while its tilted box stays inside the stage.
@@ -101,7 +101,7 @@ function CardArt({ project, front, right, narrow }) {
   );
 }
 
-export default function ProjectFan({ projects, maxCardWidth = 620, compact = false }) {
+export default function ProjectFan({ projects }) {
   const [index, setIndex] = useState(0);
   const [stageWidth, setStageWidth] = useState(1100);
   const stageRef = useRef(null);
@@ -130,7 +130,7 @@ export default function ProjectFan({ projects, maxCardWidth = 620, compact = fal
   const count = projects.length;
   if (!count) return null;
 
-  const { narrow, maxReach, width, height, stageHeight, place } = fanGeometry(stageWidth, maxCardWidth);
+  const { narrow, maxReach, width, height, stageHeight, place } = fanGeometry(stageWidth);
   const activeIndex = wrap(index, count);
   const active = projects[activeIndex];
   const reach = Math.min(maxReach, Math.floor((count - 1) / 2)); // visible cards on each side
@@ -143,7 +143,7 @@ export default function ProjectFan({ projects, maxCardWidth = 620, compact = fal
       role="region"
       aria-roledescription="carousel"
       aria-label="Featured projects"
-      className="mt-[clamp(0.5rem,1.8svh,1.25rem)]"
+      className="mt-10"
       onKeyDown={(e) => {
         if (e.key === "ArrowRight") { e.preventDefault(); setIndex((i) => i + 1); }
         if (e.key === "ArrowLeft") { e.preventDefault(); setIndex((i) => i - 1); }
@@ -214,7 +214,7 @@ export default function ProjectFan({ projects, maxCardWidth = 620, compact = fal
       </motion.div>
 
       {count > 1 && (
-        <div className="mt-2.5 flex items-center justify-center gap-3 sm:gap-5">
+        <div className="mt-5 flex items-center justify-center gap-3 sm:gap-5">
           <button type="button" onClick={() => setIndex((i) => i - 1)} aria-label="Previous project" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-white text-ink transition-colors hover:border-primary/40 hover:text-primary">
             <ChevronLeft className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -238,7 +238,7 @@ export default function ProjectFan({ projects, maxCardWidth = 620, compact = fal
         </div>
       )}
 
-      <div className={`mx-auto max-w-2xl text-center ${compact ? "mt-2 min-h-[4.5rem]" : "mt-3 min-h-[7.5rem]"}`} aria-live="polite">
+      <div className="mx-auto mt-6 min-h-[15rem] max-w-2xl text-center" aria-live="polite">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={active.id || active.slug}
@@ -247,20 +247,20 @@ export default function ProjectFan({ projects, maxCardWidth = 620, compact = fal
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.25 }}
           >
-            <h3 className="font-display text-base font-bold text-ink sm:text-lg">{active.title}</h3>
-            <p className="mt-1 text-sm font-semibold text-primary">{projectOrigin(active.client)}</p>
-            {!compact && active.overview && <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted sm:text-sm">{active.overview}</p>}
-            {!compact && technologies.length > 0 && (
-              <ul className="mt-2 flex flex-wrap justify-center gap-1.5" aria-label="Technologies">
+            <h3 className="font-display text-xl font-bold text-ink sm:text-2xl">{active.title}</h3>
+            <p className="mt-2 text-sm font-semibold text-primary">{projectOrigin(active.client)}</p>
+            {active.overview && <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-muted sm:text-base">{active.overview}</p>}
+            {technologies.length > 0 && (
+              <ul className="mt-4 flex flex-wrap justify-center gap-2" aria-label="Technologies">
                 {technologies.map((t) => <li key={t} className="chip !bg-white">{t}</li>)}
               </ul>
             )}
-            <div className="mt-3 flex flex-wrap justify-center gap-2">
-              <Link to={`/portfolio/${active.slug}`} className="btn-primary !px-4 !py-2 text-xs">
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <Link to={`/portfolio/${active.slug}`} className="btn-primary">
                 View case study <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
               {isRealUrl(active.liveDemo) && (
-                <a href={active.liveDemo} target="_blank" rel="noopener noreferrer" className="btn-secondary !px-4 !py-2 text-xs">
+                <a href={active.liveDemo} target="_blank" rel="noopener noreferrer" className="btn-secondary">
                   Live demo <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                   <span className="sr-only">(opens in a new tab)</span>
                 </a>

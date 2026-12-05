@@ -13,6 +13,7 @@ import StickyWhatsApp from "./components/StickyWhatsApp";
 import FloatingContactWidget from "./components/FloatingContactWidget";
 import ExitIntentPopup from "./components/ExitIntentPopup";
 import OfflineGate from "./components/OfflineGate";
+import ClickDrop from "./components/ClickDrop";
 
 import Home from "./pages/Home";
 import About from "./pages/About";
@@ -76,6 +77,7 @@ function PublicShell() {
         {/* <StickyWhatsApp /> */}
         <FloatingContactWidget />
         <ExitIntentPopup />
+        <ClickDrop />
       </ConsultProvider>
       </PageChromeProvider>
       </MotionConfig>
