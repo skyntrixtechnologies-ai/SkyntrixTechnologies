@@ -384,7 +384,11 @@
   overflow: hidden;
   pointer-events: none;
 }
-.water-click-layer canvas {
+.water-click-layer canvas,
+.water-lens {
   position: absolute;
   max-width: none;
+}
+.water-lens {
+  border-radius: 50%;
 }

@@ -21,7 +21,7 @@ const smooth = (a, b, v) => {
 };
 
 // Slope of the surface at every radius at time t.
-function radialSlope(profile, step, t) {
+export function radialSlope(profile, step, t) {
   profile.fill(0);
   for (const { start, power, speed, wavelength } of IMPACTS) {
     const age = t - start;

@@ -1,79 +1,80 @@
+import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { FaArrowRight, FaCheck, FaChevronLeft } from "react-icons/fa6";
+import { FaArrowRight, FaCheck, FaChevronRight, FaPhone, FaWhatsapp } from "react-icons/fa6";
 import { motion } from "framer-motion";
 import Seo, { getServiceSchema } from "../components/Seo";
 import Reveal from "../components/Reveal";
 import FAQ from "../components/FAQ";
 import LeadForm from "../components/LeadForm";
+import ProjectVisual from "../components/ProjectVisual";
 import { Icon } from "../components/icons";
+import { SITE, whatsAppLink, telLink } from "../config/site";
+import { serviceProblems, defaultProblems } from "../data/serviceProblems";
 import { useSiteData } from "../lib/SiteDataContext";
 
-const serviceProblems = {
-  "website-development": [
-    "Your current website is slow and loses visitors before they even see your content",
-    "Your site doesn't look professional — it's hurting your brand credibility",
-    "You're not ranking on Google because your site isn't SEO-friendly",
-    "Your website doesn't work well on mobile devices",
-    "You can't update content yourself without calling a developer",
-    "Your competitor's website looks better and is getting more leads"
-  ],
-  "mobile-app-development": [
-    "You need to reach customers on their phones but don't have a mobile presence",
-    "Your web-only solution doesn't work offline or send push notifications",
-    "You want to build an MVP to validate a mobile app idea",
-    "Your existing app is buggy and users are leaving negative reviews",
-    "You need both iOS and Android but can't afford two separate builds",
-    "You want to add mobile features like camera, GPS or payments to your service"
-  ],
-  "ui-ux-design": [
-    "Your website or app looks dated and doesn't match modern design standards",
-    "Users are confused by your navigation and can't find what they need",
-    "Your conversion rates are low despite good traffic",
-    "You're launching a new product and need a design that stands out",
-    "Your design system is inconsistent across different pages and platforms",
-    "You need to redesign without losing existing functionality"
-  ],
-  "seo": [
-    "Your website doesn't appear on Google for important search terms",
-    "You're getting traffic but it's not converting into leads or sales",
-    "Your competitors rank higher than you despite offering similar services",
-    "You've tried SEO before but didn't see results",
-    "You don't know where to start with search engine optimization",
-    "Your website has technical issues that are hurting your rankings"
-  ],
-  "social-media-marketing": [
-    "You're posting regularly but not getting engagement or followers",
-    "You don't have a social media strategy — just random posts",
-    "Your competitors are getting more attention on social media",
-    "You're spending on ads but not seeing a return on investment",
-    "You don't have time to manage social media while running your business",
-    "You want to build a community, not just broadcast messages"
-  ],
-  "branding": [
-    "Your logo and visual identity look amateur or outdated",
-    "Your brand doesn't stand out from competitors",
-    "You've outgrown your current branding and need a refresh",
-    "You're starting a new business and need a complete brand identity",
-    "Your branding is inconsistent across your website, social media and print",
-    "You want to build trust and recognition with a professional brand"
-  ],
-  "poster-designing": [
-    "Your social media posts get lost in the feed — no visual impact",
-    "Your event posters don't attract attention or communicate clearly",
-    "You need consistent branded visuals across multiple platforms",
-    "Your current designs look generic and template-based",
-    "You need fast turnaround on marketing creatives",
-    "You want print-quality designs for outdoor and indoor advertising"
-  ],
-  "website-maintenance": [
-    "Your website hasn't been updated in months and is falling behind",
-    "You're worried about security vulnerabilities on your site",
-    "Your site went down and you didn't know until a customer told you",
-    "You don't have time to handle backups, updates and monitoring",
-    "Your website is getting slower over time",
-    "You need someone to fix bugs and make updates without a full redesign"
-  ]
-};
+const isImageUrl = (src) => /^(https?:)?\/\/|^\//.test(src || "");
+const pad = (n) => String(n).padStart(2, "0");
+
+const SECTIONS = [
+  { id: "challenges", label: "Challenges" },
+  { id: "solution", label: "Solution" },
+  { id: "deliverables", label: "Deliverables" },
+  { id: "process", label: "Process" },
+  { id: "faq", label: "FAQ" }
+];
+
+function Kicker({ children }) {
+  return <p className="text-xs font-bold uppercase tracking-[0.24em] text-primary">{children}</p>;
+}
+
+function Header({ kicker, title, copy }) {
+  return (
+    <Reveal className="mx-auto mb-12 max-w-2xl text-center md:mb-16">
+      <Kicker>{kicker}</Kicker>
+      <h2 className="heading-lg mt-4 text-balance text-ink">{title}</h2>
+      {copy && <p className="mt-4 text-base leading-relaxed text-muted sm:text-lg">{copy}</p>}
+    </Reveal>
+  );
+}
+
+// Sticky in-page navigation that highlights the section being read.
+function SectionNav({ slug }) {
+  const [active, setActive] = useState("");
+
+  useEffect(() => {
+    // The current section is the last one whose top has passed 45% of the screen.
+    const onScroll = () => {
+      const line = window.innerHeight * 0.45;
+      let current = "";
+      SECTIONS.forEach(({ id }) => {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= line) current = id;
+      });
+      setActive(current);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [slug]);
+
+  return (
+    <nav aria-label="On this page" className="sticky top-20 z-40 border-b border-line bg-white/85 backdrop-blur-xl">
+      <div className="container-x flex h-14 items-center justify-between gap-4">
+        <ul className="scrollbar-hide flex h-full items-center gap-6 overflow-x-auto md:gap-9">
+          {SECTIONS.map(({ id, label }) => (
+            <li key={id} className="h-full">
+              <a href={`#${id}`} aria-current={active === id ? "true" : undefined} className={`relative flex h-full items-center whitespace-nowrap text-sm font-semibold transition-colors ${active === id ? "text-ink" : "text-muted hover:text-ink"}`}>
+                {label}
+                <span className={`absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-primary-gradient transition-opacity ${active === id ? "opacity-100" : "opacity-0"}`} />
+              </a>
+            </li>
+          ))}
+        </ul>
+        <a href="#quote" className="btn-primary hidden shrink-0 !px-5 !py-2 text-sm sm:inline-flex">Get a Quote</a>
+      </div>
+    </nav>
+  );
+}
 
 export default function ServiceDetail() {
   const { slug } = useParams();
@@ -105,14 +106,7 @@ export default function ServiceDetail() {
     );
   }
 
-  const problems = serviceProblems[slug] || [
-    "You need a better digital presence to compete in today's market",
-    "Your current solution doesn't meet your business needs",
-    "You want to grow your business with modern digital tools",
-    "You need professional expertise to get the job done right",
-    "Your competitors are investing in digital — you need to keep up",
-    "You want a partner who understands your business goals"
-  ];
+  const problems = serviceProblems[slug] || defaultProblems;
 
   const relatedProjects = projects.filter((p) => {
     if (slug === "website-development") return p.category === "Website";
@@ -132,6 +126,9 @@ export default function ServiceDetail() {
     { name: service.name }
   ];
 
+  const words = service.name.split(" ");
+  const lastWord = words.pop();
+
   return (
     <>
       <Seo
@@ -142,146 +139,174 @@ export default function ServiceDetail() {
         breadcrumbs={breadcrumbs}
         keywords={[`${service.name} in Madurai`, `${service.name} Tamil Nadu`, `${service.name} India`, service.name, "Skyntrix Technologies"]}
       />
-      <section className="relative overflow-hidden bg-ink pt-36 pb-20 text-white md:pt-44">
-        <div className="pointer-events-none absolute -left-20 top-10 h-80 w-80 rounded-full bg-primary/30 blur-3xl" />
-        <div className="pointer-events-none absolute -right-20 bottom-0 h-80 w-80 rounded-full bg-secondary/30 blur-3xl" />
-        <div className="container-x relative grid items-center gap-10 lg:grid-cols-2">
-          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            <Link to="/services" className="mb-5 inline-flex items-center gap-2 text-sm text-white/60 hover:text-white"><FaChevronLeft className="h-3 w-3" /> Back to Services</Link>
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-medium text-white backdrop-blur">
-              <Icon name={service.icon} className="h-4 w-4 text-accent" /> Starting {service.priceFrom}
+
+      {/* Hero */}
+      <section className="relative overflow-hidden bg-gradient-to-b from-lavender via-white to-white pb-16 pt-32 md:pb-20 md:pt-40">
+        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+          <div className="absolute -left-40 top-10 h-[28rem] w-[28rem] rounded-full bg-primary/10 blur-[110px]" />
+          <div className="absolute -right-40 top-40 h-[28rem] w-[28rem] rounded-full bg-secondary/10 blur-[110px]" />
+          <div className="absolute inset-0 bg-grid [mask-image:radial-gradient(ellipse_at_top,black,transparent_65%)]" />
+        </div>
+        <div className="container-x relative">
+          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} className="mx-auto flex max-w-4xl flex-col items-center text-center">
+            <nav aria-label="Breadcrumb" className="flex flex-wrap items-center justify-center gap-2.5 text-sm text-muted">
+              <Link to="/" className="hover:text-primary">Home</Link>
+              <FaChevronRight className="h-2.5 w-2.5" aria-hidden="true" />
+              <Link to="/services" className="hover:text-primary">Services</Link>
+              <FaChevronRight className="h-2.5 w-2.5" aria-hidden="true" />
+              <span className="font-semibold text-ink">{service.name}</span>
+            </nav>
+            <span className="mt-9 grid h-16 w-16 place-items-center rounded-2xl border border-line bg-white text-primary shadow-soft">
+              <Icon name={service.icon} className="h-7 w-7" />
             </span>
-            <h1 className="heading-xl mt-5">{service.name}</h1>
-            <p className="mt-4 max-w-xl text-lg text-white/70">{service.overview}</p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              {service.technologies.map((t) => (
-                <span key={t} className="rounded-full border border-white/20 bg-white/5 px-4 py-1.5 text-sm font-medium backdrop-blur">{t}</span>
-              ))}
-            </div>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link to="/contact" className="btn-primary">Start Your Project <FaArrowRight className="h-4 w-4" /></Link>
-              <Link to="/portfolio" className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-6 py-3 text-sm font-semibold text-white backdrop-blur transition-all hover:bg-white/10">View Our Work <FaArrowRight className="h-4 w-4" /></Link>
+            <h1 className="heading-display mt-7 text-balance text-ink">
+              {words.join(" ")} <span className="text-gradient">{lastWord}</span>
+            </h1>
+            <p className="mt-6 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">{service.overview}</p>
+            <div className="mt-9 flex flex-wrap justify-center gap-3">
+              <a href="#quote" className="btn-primary group !px-7 !py-3.5">
+                Start Your Project <FaArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+              </a>
+              <Link to="/portfolio" className="btn-secondary !px-7 !py-3.5">View Our Work</Link>
             </div>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, delay: 0.15 }} className="rounded-3xl border border-white/10 bg-white/5 p-7 backdrop-blur-xl">
-            <div className="mb-5 flex items-center gap-3">
-              <span className="grid h-12 w-12 place-items-center rounded-2xl bg-primary-gradient text-white"><Icon name={service.icon} className="h-6 w-6" /></span>
-              <div>
-                <h2 className="font-display text-lg font-bold">Request a Quote</h2>
-                <p className="text-sm text-white/60">Get a free, detailed estimate</p>
-              </div>
+          {/* At a glance */}
+          <motion.dl initial={{ opacity: 0, y: 32 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.15, ease: [0.22, 1, 0.36, 1] }} className="surface mt-14 grid divide-y divide-line overflow-hidden md:mt-20 lg:grid-cols-[0.8fr_1.2fr_1.2fr] lg:divide-x lg:divide-y-0">
+            <div className="p-7 sm:p-9">
+              <dt className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted">Starting from</dt>
+              <dd className="mt-3 font-display text-4xl font-extrabold text-ink">{service.priceFrom}</dd>
+              <dd className="mt-2 text-sm text-muted">Free, detailed estimate before you commit.</dd>
             </div>
-            <div className="[&_input]:!bg-white/5 [&_input]:!text-white [&_select]:!bg-white/5 [&_select]:!text-white [&_select>*]:!text-ink [&_textarea]:!bg-white/5 [&_textarea]:!text-white [&_textarea]:placeholder:text-white/40">
-              <LeadForm compact defaultService={service.name} />
+            <div className="p-7 sm:p-9">
+              <dt className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted">Highlights</dt>
+              <dd className="mt-4">
+                <ul className="space-y-2.5">
+                  {service.benefits.slice(0, 3).map((b) => (
+                    <li key={b} className="flex items-center gap-3 text-sm font-semibold text-ink">
+                      <FaCheck className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" /> {b}
+                    </li>
+                  ))}
+                </ul>
+              </dd>
             </div>
-          </motion.div>
+            <div className="p-7 sm:p-9">
+              <dt className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted">Tools &amp; technology</dt>
+              <dd className="mt-4">
+                <ul className="flex flex-wrap gap-2">
+                  {service.technologies.map((t) => (
+                    <li key={t} className="rounded-full border border-line bg-lavender px-3.5 py-1.5 text-sm font-medium text-ink">{t}</li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          </motion.dl>
         </div>
       </section>
 
-      {/* Problems */}
-      <section className="section-pad bg-base">
+      <SectionNav slug={service.slug} />
+
+      {/* Challenges */}
+      <section id="challenges" className="scroll-mt-32 bg-white py-16 md:py-28">
         <div className="container-x">
-          <Reveal className="text-center mb-14">
-            <span className="label">The Problem</span>
-            <h2 className="heading-lg mt-4">Common Challenges Businesses Face</h2>
-            <p className="mx-auto mt-3 max-w-2xl text-ink/60">These are the issues we hear about most from businesses looking for {service.name.toLowerCase()} solutions.</p>
-          </Reveal>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Header kicker="The Problem" title="Challenges that hold businesses back" copy={`The issues we hear about most from businesses looking for ${service.name.toLowerCase()} solutions.`} />
+          <ol className="grid gap-x-10 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
             {problems.map((p, i) => (
-              <Reveal key={i} delay={i * 0.05}>
-                <div className="rounded-xl border border-red-200 bg-red-50 p-5">
-                  <p className="text-sm font-medium text-ink/80">✕ {p}</p>
-                </div>
-              </Reveal>
+              <li key={p}>
+                <Reveal delay={i * 0.05} y={20} className="h-full">
+                  <div className="group relative h-full border-t border-line py-7">
+                    <span className="absolute -top-px left-0 h-0.5 w-10 bg-primary-gradient transition-all duration-500 group-hover:w-full" aria-hidden="true" />
+                    <span className="font-display text-sm font-bold tabular-nums text-primary">{pad(i + 1)}</span>
+                    <p className="mt-4 text-lg font-medium leading-relaxed text-ink">{p}</p>
+                  </div>
+                </Reveal>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
       </section>
 
       {/* Solution */}
-      <section className="section-pad bg-white">
-        <div className="container-x">
-          <Reveal className="text-center mb-14">
-            <span className="label">Our Solution</span>
-            <h2 className="heading-lg mt-4">How We Solve These Problems</h2>
-            <p className="mx-auto mt-3 max-w-2xl text-ink/60">Our {service.name.toLowerCase()} approach is designed to address real business challenges with measurable outcomes.</p>
-          </Reveal>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {service.benefits.map((b, i) => (
-              <Reveal key={i} delay={i * 0.05}>
-                <div className="rounded-xl border border-primary/15 bg-white p-5 shadow-card">
-                  <FaCheck className="h-4 w-4 shrink-0 text-primary" />
-                  <p className="mt-2 text-sm font-medium text-ink">{b}</p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Features */}
-      <section className="section-pad bg-base">
-        <div className="container-x grid gap-10 lg:grid-cols-2">
-          <Reveal>
-            <span className="label">What's Included</span>
-            <h2 className="heading-lg mt-4">Features & Deliverables</h2>
-            <div className="mt-7 grid gap-3 sm:grid-cols-2">
-              {service.features.map((f) => (
-                <div key={f} className="flex items-center gap-3 rounded-xl bg-white p-4 shadow-card">
-                  <FaCheck className="h-4 w-4 shrink-0 text-primary" />
-                  <span className="text-sm font-medium text-ink">{f}</span>
-                </div>
-              ))}
-            </div>
+      <section id="solution" className="scroll-mt-32 bg-lavender/70 py-16 md:py-28">
+        <div className="container-x grid gap-10 lg:grid-cols-2 lg:gap-20">
+          <Reveal className="lg:sticky lg:top-44 lg:self-start">
+            <Kicker>Our Solution</Kicker>
+            <h2 className="heading-lg mt-4 text-balance text-ink">Built to turn those problems into <span className="text-gradient">results</span></h2>
+            <p className="mt-5 max-w-md text-base leading-relaxed text-muted sm:text-lg">Our {service.name.toLowerCase()} approach is designed around real business challenges and practical outcomes.</p>
+            <a href="#quote" className="btn-primary mt-8">Get a Free Quote <FaArrowRight className="h-4 w-4" /></a>
           </Reveal>
           <Reveal delay={0.1}>
-            <span className="label">Technology</span>
-            <h2 className="heading-lg mt-4">Tech Stack We Use</h2>
-            <div className="mt-7 flex flex-wrap gap-3">
-              {service.technologies.map((t) => (
-                <span key={t} className="rounded-full border border-ink/10 bg-white px-5 py-2.5 text-sm font-medium text-ink shadow-card">{t}</span>
+            <ul className="surface divide-y divide-line px-6 sm:px-9">
+              {service.benefits.map((b) => (
+                <li key={b} className="group flex items-center gap-5 py-6 sm:py-7">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-lavender text-primary transition-colors duration-300 group-hover:bg-primary-gradient group-hover:text-white"><FaCheck className="h-4 w-4" aria-hidden="true" /></span>
+                  <h3 className="font-display text-lg font-bold leading-snug text-ink sm:text-xl">{b}</h3>
+                </li>
               ))}
-            </div>
+            </ul>
           </Reveal>
         </div>
       </section>
 
-      {/* Workflow */}
-      <section className="section-pad bg-white">
+      {/* Deliverables */}
+      <section id="deliverables" className="scroll-mt-32 bg-white py-16 md:py-28">
         <div className="container-x">
-          <Reveal className="text-center mb-14"><span className="label">Our Workflow</span><h2 className="heading-lg mt-4">How We Deliver</h2></Reveal>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {service.workflow.map((w, i) => (
-              <Reveal key={w.step} delay={i * 0.08} className="h-full">
-                <div className="card flex h-full flex-col p-7 text-center hover:-translate-y-1 hover:shadow-soft">
-                  <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-primary-gradient font-display font-bold text-white">{w.step}</span>
-                  <h3 className="heading-md mt-4 text-ink">{w.title}</h3>
-                  <p className="mt-2 text-sm text-ink/55">{w.desc}</p>
-                </div>
-              </Reveal>
+          <Header kicker="What's Included" title="Features & deliverables" copy="Everything covered under one accountable team, from the first conversation to launch and beyond." />
+          <ul className="mx-auto grid max-w-5xl gap-4 sm:grid-cols-2">
+            {service.features.map((f, i) => (
+              <li key={f}>
+                <Reveal delay={(i % 2) * 0.06} y={16} className="h-full">
+                  <div className="flex h-full items-center gap-4 rounded-2xl border border-line bg-white px-5 py-5 transition-all duration-300 hover:border-primary/35 hover:shadow-soft sm:px-6">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><FaCheck className="h-3.5 w-3.5" aria-hidden="true" /></span>
+                    <span className="font-semibold text-ink">{f}</span>
+                  </div>
+                </Reveal>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       </section>
 
-      {/* Related Projects */}
+      {/* Process */}
+      <section id="process" className="scroll-mt-32 bg-lavender/70 py-16 md:py-28">
+        <div className="container-x">
+          <Header kicker="Our Process" title="How we deliver" copy="A clear path with defined steps, so you always know what happens next." />
+          <ol className={`grid gap-y-10 sm:grid-cols-2 ${service.workflow.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-4"}`}>
+            {service.workflow.map((w, i) => (
+              <li key={w.step} className="relative px-4 text-center">
+                {i < service.workflow.length - 1 && <span className="absolute left-1/2 top-7 hidden h-px w-full bg-primary/20 lg:block" aria-hidden="true" />}
+                <Reveal delay={i * 0.1}>
+                  <span className="relative mx-auto grid h-14 w-14 place-items-center rounded-full border border-primary/25 bg-white font-display text-base font-extrabold text-primary shadow-soft">{w.step}</span>
+                  <h3 className="mt-6 font-display text-xl font-bold text-ink">{w.title}</h3>
+                  <p className="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-muted">{w.desc}</p>
+                </Reveal>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* Related projects */}
       {relatedProjects.length > 0 && (
-        <section className="section-pad bg-base">
+        <section className="bg-white py-16 md:py-28">
           <div className="container-x">
-            <Reveal className="mb-10 text-center">
-              <span className="label">Case Studies</span>
-              <h2 className="heading-lg mt-4">Related Projects</h2>
-              <p className="mx-auto mt-3 max-w-xl text-ink/60">See how we've delivered results for businesses like yours.</p>
-            </Reveal>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <Header kicker="Case Studies" title="Related projects" copy="See the kind of work we have designed and built." />
+            <div className="flex flex-wrap justify-center gap-x-6 gap-y-10">
               {relatedProjects.map((p, i) => (
-                <Reveal key={p.id} delay={i * 0.05}>
-                  <Link to={`/portfolio/${p.slug}`} className="card group block p-6 transition-all hover:-translate-y-1 hover:shadow-soft">
-                    <div className="text-xs font-semibold text-primary">{p.category}</div>
-                    <h3 className="mt-2 font-display text-lg font-bold text-ink transition-colors group-hover:text-primary">{p.title}</h3>
-                    <p className="mt-2 line-clamp-2 text-sm text-ink/55">{p.overview}</p>
-                    <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">View Case Study <FaArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></span>
+                <Reveal key={p.id} delay={i * 0.08} className="w-full md:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)]">
+                  <Link to={`/portfolio/${p.slug}`} className="group block">
+                    <div className="aspect-[4/3] overflow-hidden rounded-3xl border border-line bg-lavender shadow-card transition-shadow duration-500 group-hover:shadow-soft">
+                      <div className="h-full w-full transition-transform duration-700 group-hover:scale-105">
+                        {isImageUrl(p.image) ? (
+                          <img src={p.image} alt="" loading="lazy" className="h-full w-full object-cover" />
+                        ) : (
+                          <ProjectVisual image={p.image} className="h-full w-full" />
+                        )}
+                      </div>
+                    </div>
+                    <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.2em] text-primary">{p.category}</p>
+                    <h3 className="mt-2 font-display text-xl font-bold text-ink transition-colors group-hover:text-primary">{p.title}</h3>
+                    <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted">{p.overview}</p>
                   </Link>
                 </Reveal>
               ))}
@@ -291,41 +316,60 @@ export default function ServiceDetail() {
       )}
 
       {/* FAQ */}
-      <section className="section-pad bg-white">
+      <section id="faq" className="scroll-mt-32 bg-lavender/70 py-16 md:py-28">
         <div className="container-x">
-          <Reveal className="text-center mb-14"><span className="label">FAQ</span><h2 className="heading-lg mt-4">Frequently Asked Questions</h2></Reveal>
-          <FAQ items={service.faqs} />
+          <Header kicker="FAQ" title="Questions, answered" />
+          <FAQ key={service.slug} items={service.faqs} />
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="section-pad bg-base">
-        <div className="container-x">
-          <div className="rounded-3xl bg-primary-gradient p-10 text-center text-white md:p-16">
-            <Reveal>
-              <h2 className="heading-lg">Have a project in mind?</h2>
-              <p className="mx-auto mt-4 max-w-xl text-lg text-white/85">Let's build something exceptional together. Get a free consultation and detailed quote.</p>
-              <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                <Link to="/contact" className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 font-semibold text-primary transition-all hover:shadow-glow">Start Your Project <FaArrowRight className="h-4 w-4" /></Link>
-                <Link to="/portfolio" className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-6 py-3.5 font-semibold text-white backdrop-blur transition-all hover:bg-white/20">View Our Work</Link>
-              </div>
-            </Reveal>
-          </div>
+      {/* Quote */}
+      <section id="quote" className="relative scroll-mt-32 overflow-hidden bg-white py-16 md:py-28">
+        <div className="pointer-events-none absolute -left-40 bottom-0 h-96 w-96 rounded-full bg-primary/10 blur-[110px]" aria-hidden="true" />
+        <div className="container-x relative grid items-start gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
+          <Reveal>
+            <Kicker>Let&apos;s Talk</Kicker>
+            <h2 className="heading-lg mt-4 text-balance text-ink">Let&apos;s plan your project</h2>
+            <p className="mt-5 max-w-md text-base leading-relaxed text-muted sm:text-lg">Tell us what you need and get a free consultation with a detailed {service.name.toLowerCase()} quote.</p>
+            <ul className="mt-8 space-y-3.5">
+              {["Free consultation about your goals", "A detailed estimate for your scope", "A reply within 24 hours"].map((item) => (
+                <li key={item} className="flex items-center gap-3 text-sm font-semibold text-ink">
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><FaCheck className="h-2.5 w-2.5" aria-hidden="true" /></span>
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-10 flex flex-wrap gap-3 border-t border-line pt-8">
+              <a href={telLink()} className="btn-secondary"><FaPhone className="h-3.5 w-3.5" /> {SITE.phone}</a>
+              <a href={whatsAppLink(`Hi Skyntrix Technologies! I'd like to discuss ${service.name}.`)} target="_blank" rel="noopener noreferrer" className="btn-secondary">
+                <FaWhatsapp className="h-5 w-5 text-[#1FAF54]" /> WhatsApp
+              </a>
+            </div>
+          </Reveal>
+          <Reveal delay={0.1}>
+            <div className="surface p-6 sm:p-9">
+              <h3 className="font-display text-2xl font-extrabold text-ink">Request a quote</h3>
+              <p className="mb-6 mt-1 text-sm text-muted">Fields marked * are required.</p>
+              <LeadForm key={service.slug} compact defaultService={service.name} />
+            </div>
+          </Reveal>
         </div>
       </section>
 
       {/* Other services */}
-      <section className="section-pad bg-white">
+      <section className="border-t border-line bg-white py-16 md:py-20">
         <div className="container-x">
-          <Reveal className="mb-10 text-center"><h2 className="heading-lg">Explore More Services</h2></Reveal>
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <h2 className="heading-md text-ink">Explore more services</h2>
+            <Link to="/services" className="inline-flex items-center gap-2 text-sm font-semibold text-primary">All services <FaArrowRight className="h-3.5 w-3.5" /></Link>
+          </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {services.filter((s) => s.slug !== slug).slice(0, 4).map((s) => (
-              <Link key={s.slug} to={`/services/${s.slug}`} className="card group flex items-center justify-between gap-3 p-5 hover:-translate-y-1 hover:shadow-soft">
-                <span className="flex items-center gap-3">
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary group-hover:bg-primary-gradient group-hover:text-white"><Icon name={s.icon} /></span>
-                  <span className="text-sm font-semibold text-ink">{s.name}</span>
-                </span>
-                <FaArrowRight className="text-primary" />
+              <Link key={s.slug} to={`/services/${s.slug}`} className="group flex h-full flex-col rounded-3xl border border-line bg-white p-6 transition-all duration-300 hover:-translate-y-1 hover:border-primary/35 hover:shadow-soft">
+                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-lavender text-primary transition-colors group-hover:bg-primary-gradient group-hover:text-white"><Icon name={s.icon} className="h-5 w-5" /></span>
+                <span className="mt-5 font-display font-bold text-ink">{s.name}</span>
+                <span className="mt-2 line-clamp-2 text-sm text-muted">{s.short}</span>
+                <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-sm font-semibold text-primary">Learn more <FaArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-1" /></span>
               </Link>
             ))}
           </div>
