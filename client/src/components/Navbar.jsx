@@ -45,13 +45,13 @@ export default function Navbar() {
       <nav className="container-x flex h-20 items-center justify-between gap-4" aria-label="Main">
         <Logo full />
 
-        <div className="hidden items-center gap-0.5 rounded-full border border-line/70 bg-white/70 p-1 lg:flex">
+        <div className="hidden items-center gap-0.5 rounded-full border border-line/70 bg-white/70 p-1 xl:flex">
           {NAV_LINKS.map((l) => (
             <NavLink
               key={l.to}
               to={l.to}
               className={({ isActive }) =>
-                `rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors duration-200 xl:px-4 ${
+                `whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors duration-200 ${
                   isActive ? "bg-lavender text-primary" : "text-muted hover:bg-lavender/60 hover:text-ink"
                 }`
               }
@@ -79,7 +79,7 @@ export default function Navbar() {
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
             aria-controls="mobile-menu"
-            className="grid h-11 w-11 place-items-center rounded-full border border-line bg-white text-ink lg:hidden"
+            className="grid h-11 w-11 place-items-center rounded-full border border-line bg-white text-ink xl:hidden"
           >
             {open ? <FaXmark className="h-5 w-5" /> : <FaBars className="h-5 w-5" />}
           </button>
@@ -94,7 +94,7 @@ export default function Navbar() {
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            className="overflow-hidden border-t border-line bg-white/95 backdrop-blur-xl lg:hidden"
+            className="overflow-hidden border-t border-line bg-white/95 backdrop-blur-xl xl:hidden"
           >
             <div className="container-x flex max-h-[calc(100dvh-5rem)] flex-col gap-1 overflow-y-auto py-4">
               {NAV_LINKS.map((l) => (

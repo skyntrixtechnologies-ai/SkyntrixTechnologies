@@ -249,7 +249,7 @@ export default function ProjectFan({ projects }) {
           >
             <h3 className="font-display text-xl font-bold text-ink sm:text-2xl">{active.title}</h3>
             <p className="mt-2 text-sm font-semibold text-primary">{projectOrigin(active.client)}</p>
-            {active.overview && <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-muted sm:text-base">{active.overview}</p>}
+            {active.overview && <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-muted sm:text-[1rem]">{active.overview}</p>}
             {technologies.length > 0 && (
               <ul className="mt-4 flex flex-wrap justify-center gap-2" aria-label="Technologies">
                 {technologies.map((t) => <li key={t} className="chip !bg-white">{t}</li>)}

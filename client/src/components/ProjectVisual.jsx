@@ -30,7 +30,7 @@ export default function ProjectVisual({ image, label, className }) {
   if (image && isImagePath(image)) {
     return (
       <div className={cn("relative overflow-hidden bg-gradient-to-br from-primary to-secondary", className)}>
-        <img src={image} alt={label} className="h-full w-full object-cover" />
+        <img src={image} alt={label || ""} className="h-full w-full object-cover" />
       </div>
     );
   }
