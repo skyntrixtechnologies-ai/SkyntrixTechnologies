@@ -17,9 +17,29 @@ const ALLOWED_TAGS = [
 ];
 const ALLOWED_ATTR = ["href", "target", "rel", "src", "alt", "title", "class", "id"];
 
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+// Raw HTML is escaped and only http(s), mailto and relative links survive.
+function renderWithoutDom(content, contentFormat) {
+  const source = contentFormat === "html" ? content.replace(/<[^>]*>/g, " ") : content;
+  const safe = (url) => /^(https?:|mailto:|\/|#)/i.test(url || "");
+  const renderer = new marked.Renderer();
+  renderer.html = (token) => escapeHtml(token.text ?? token);
+  const { link, image } = renderer;
+  renderer.link = function (token, ...rest) {
+    return safe(token.href ?? token) ? link.call(this, token, ...rest) : escapeHtml(token.text ?? "");
+  };
+  renderer.image = function (token, ...rest) {
+    return safe(token.href ?? token) ? image.call(this, token, ...rest) : "";
+  };
+  return marked.parse(source, { renderer });
+}
+
 /** Parse + sanitize an article body into safe HTML ready for dangerouslySetInnerHTML. */
 export function renderArticleBody(content, contentFormat = "markdown") {
   if (!content) return "";
+  // Build-time pre-rendering has no DOM for DOMPurify: emit plain, escaped markup.
+  if (typeof window === "undefined") return renderWithoutDom(content, contentFormat);
   const rawHtml = contentFormat === "html" ? content : marked.parse(content);
   return DOMPurify.sanitize(rawHtml, { ALLOWED_TAGS, ALLOWED_ATTR });
 }

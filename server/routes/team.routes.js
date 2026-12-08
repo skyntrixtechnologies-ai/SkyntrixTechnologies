@@ -1,3 +1,4 @@
+import { enforcePermissions } from "../middleware/enforcePermissions.middleware.js";
 import { Router } from "express";
 import {
   createTeam,
@@ -20,7 +21,7 @@ const router = Router();
 router.get("/", asyncHandler(fetchPublicTeam));
 
 // ADMIN
-router.use("/admin", protect);
+router.use("/admin", protect, enforcePermissions);
 router.get("/admin", asyncHandler(listTeam));
 router.get("/admin/:id", idParam, asyncHandler(listTeamDetail));
 router.post("/admin", uploadImage, validate(teamValidation), asyncHandler(createTeam));

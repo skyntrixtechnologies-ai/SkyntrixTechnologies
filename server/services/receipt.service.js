@@ -1,3 +1,4 @@
+import { signUploadUrl } from "../utils/documentAccess.js";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -692,7 +693,7 @@ export const buildReceiptMessage = (receipt, { includePdfLink = false } = {}) =>
     `Payment Date: ${formatDate(receipt.paidOn)}`,
   ];
   if (includePdfLink && isPubliclyReachableUrl(receipt.pdfUrl)) {
-    lines.push("", `Download PDF: ${receipt.pdfUrl}`);
+    lines.push("", `Download PDF: ${signUploadUrl(receipt.pdfUrl)}`);
   }
   lines.push(
     "",
@@ -749,7 +750,7 @@ export const sendReceiptFollowUp = async (receipt) => {
   const doc = await sendWhatsAppDocument({
     to: digits,
     filePath: receipt.pdfPath || "",
-    link: isPubliclyReachableUrl(receipt.pdfUrl) ? receipt.pdfUrl : "",
+    link: isPubliclyReachableUrl(receipt.pdfUrl) ? signUploadUrl(receipt.pdfUrl) : "",
     caption: buildReceiptDocumentCaption(receipt),
     filename: `Receipt - ${receipt.receiptNumber}.pdf`,
   });

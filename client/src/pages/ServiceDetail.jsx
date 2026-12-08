@@ -1,3 +1,7 @@
+import { cdnImage } from "../lib/cdnImage";
+import NotFound from "./NotFound";
+import DataError from "../components/DataError";
+import { projectsForService } from "../lib/relations";
 import { useEffect, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { FaArrowRight, FaCheck, FaChevronRight, FaPhone, FaWhatsapp } from "react-icons/fa6";
@@ -111,11 +115,11 @@ function ServiceTile({ service }) {
 
 export default function ServiceDetail() {
   const { slug } = useParams();
-  const { data, loading } = useSiteData();
+  const { data, loading, reload } = useSiteData();
   const services = data?.services || [];
   const projects = data?.projects || [];
   const smallScreen = useMediaQuery("(max-width: 639px)");
-  const service = services.find((s) => s.slug === slug) || services[0];
+  const service = services.find((s) => s.slug === slug);
 
   if (loading && !service) {
     return (
@@ -129,29 +133,20 @@ export default function ServiceDetail() {
   }
 
   if (!service) {
-    return (
-      <>
-        <Seo title="Service not found" path={`/services/${slug}`} noindex />
-        <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">
-          <h1 className="heading-lg text-ink">Service not found</h1>
-          <Link to="/services" className="btn-primary mt-6">Back to Services</Link>
-        </div>
-      </>
-    );
+    if (data?.errors?.services !== false) {
+      return (
+        <>
+          <Seo title="Services" path={`/services/${slug}`} noindex />
+          <div className="container-x py-40"><DataError what="this service" onRetry={reload} /></div>
+        </>
+      );
+    }
+    return <NotFound title="Service Not Found" />;
   }
 
-  const problems = serviceProblems[slug] || defaultProblems;
+  const problems = serviceProblems[slug] || serviceProblems[slug.replace(/-optimization$/, "")] || defaultProblems;
 
-  const relatedProjects = projects.filter((p) => {
-    if (slug === "website-development") return p.category === "Website";
-    if (slug === "mobile-app-development") return p.category === "Mobile App";
-    if (slug === "ui-ux-design") return true;
-    if (slug === "seo") return true;
-    if (slug === "social-media-marketing") return p.category === "Digital Marketing";
-    if (slug === "branding") return true;
-    if (slug === "ecommerce-development") return p.category === "E-Commerce";
-    return false;
-  }).slice(0, 3);
+  const relatedProjects = projectsForService(projects, slug).slice(0, 3);
 
   const serviceSchema = getServiceSchema(service, `/services/${slug}`);
   const breadcrumbs = [
@@ -165,7 +160,7 @@ export default function ServiceDetail() {
   return (
     <>
       <Seo
-        title={`${service.name} Company in Madurai`}
+        title={`${service.name} Services in Madurai`}
         path={`/services/${slug}`}
         description={service.short}
         jsonLd={serviceSchema}
@@ -344,7 +339,7 @@ export default function ServiceDetail() {
                     <div className="aspect-[4/3] overflow-hidden rounded-3xl border border-line bg-lavender shadow-card transition-shadow duration-500 group-hover:shadow-soft">
                       <div className="h-full w-full transition-transform duration-700 group-hover:scale-105">
                         {isImageUrl(p.image) ? (
-                          <img src={p.image} alt="" loading="lazy" className="h-full w-full object-cover" />
+                          <img src={cdnImage(p.image, 640)} alt="" loading="lazy" className="h-full w-full object-cover" />
                         ) : (
                           <ProjectVisual image={p.image} className="h-full w-full" />
                         )}

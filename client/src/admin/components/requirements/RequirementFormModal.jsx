@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   FaSave, FaFileInvoiceDollar, FaUser, FaProjectDiagram, FaCode,
-  FaCoins, FaClipboardList, FaPlus, FaTrash, FaExternalLinkAlt, FaDownload,
-  FaChevronUp, FaChevronDown, FaPencilAlt, FaLayerGroup,
+  FaCoins, FaClipboardList, FaPlus, FaTrash, FaDownload,
+  FaChevronUp, FaChevronDown, FaPencilAlt, FaLayerGroup
 } from "react-icons/fa";
 import { FaListCheck } from "react-icons/fa6";
 import { adminGet, adminPost, adminPut } from "../../api";
@@ -700,10 +700,10 @@ export default function RequirementFormModal({ open, onClose, contact, requireme
             </Button>
           )}
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button variant="secondary" onClick={saveDraft} loading={saving}>
+          <Button variant="secondary" onClick={saveDraft} loading={saving} disabled={savingToQuote}>
             <FaSave className="h-3.5 w-3.5" /> Save Requirement
           </Button>
-          <Button onClick={saveToQuotation} loading={savingToQuote}>
+          <Button onClick={saveToQuotation} loading={savingToQuote} disabled={saving}>
             <FaFileInvoiceDollar className="h-3.5 w-3.5" /> Save & Move to Quotation
           </Button>
         </div>

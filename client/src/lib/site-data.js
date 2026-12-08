@@ -1,15 +1,15 @@
 // Fetches live data from the API and maps records to the shapes the public
-// components already consume. Falls back to the authored static datasets so
-// pages still render even when the API is empty/unavailable.
+// components consume. There is no sample fallback: a failed request is reported
+// in `errors` so pages can show an error state.
+import { SERVICE_PRICE_FROM } from "../config/prices.js";
 import { services as staticServices } from "../data/services";
-import { testimonials as staticTestimonials, team as staticTeam, blogPosts as staticBlogPosts } from "../data/content";
-import { projects as staticProjects, categories as staticCategories, industries as staticIndustries } from "../data/portfolio";
 import { API_URL } from "../config/site";
 
 const API = (API_URL || "/api").replace(/\/$/, "");
 
 async function get(path) {
-  const res = await fetch(`${API}${path}`);
+  // Generous timeout: the API host can take a while to wake up.
+  const res = await fetch(`${API}${path}`, { signal: AbortSignal.timeout(60000) });
   if (!res.ok) throw new Error(`${path} failed (${res.status})`);
   return res.json();
 }
@@ -21,7 +21,8 @@ function toService(s) {
     name: s.title || s.name,
     short: s.short,
     icon: s.icon || "globe",
-    priceFrom: s.priceFrom || "",
+    // The approved website and app prices win over anything typed in the admin.
+    priceFrom: SERVICE_PRICE_FROM[s.slug] || s.priceFrom || "",
     overview: s.overview || "",
     features: s.features || [],
     technologies: s.technologies || [],
@@ -93,59 +94,18 @@ export function toBlogPost(b) {
   };
 }
 
-function toTeamMember(m) {
-  return {
-    name: m.name || "",
-    role: m.position || m.role || "",
-    bio: m.bio || "",
-    photo: m.photo || "",
-    avatar: (m.name || "").split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase(),
-    skills: m.skills || [],
-    email: m.email || "",
-    social: m.social || {},
-  };
-}
-
 export async function fetchAll() {
-  const [servicesRes, portfolioRes, testimonialsRes, blogRes, teamRes] = await Promise.allSettled([
-    get("/services"),
-    get("/portfolio"),
-    get("/testimonials"),
-    get("/blogs"),
-    get("/team"),
-  ]);
-
-  const services = servicesRes.status === "fulfilled" && servicesRes.value?.data?.length
-    ? servicesRes.value.data.map(toService)
-    : staticServices;
-
-  const rawProjects = portfolioRes.status === "fulfilled" && portfolioRes.value?.data?.length
-    ? portfolioRes.value.data
-    : null;
-
-  const projects = rawProjects ? rawProjects.map(toProject) : staticProjects;
-
-  const categoryList = rawProjects
-    ? ["All", ...new Set(rawProjects.map((p) => p.category).filter(Boolean))]
-    : staticCategories;
-
-  const testimonials = testimonialsRes.status === "fulfilled" && testimonialsRes.value?.data?.length
-    ? testimonialsRes.value.data.map(toTestimonial) : staticTestimonials;
-
-  const blogPosts = blogRes.status === "fulfilled" && blogRes.value?.data?.length
-    ? blogRes.value.data.map(toBlogPost) : staticBlogPosts;
-
-  const team = teamRes.status === "fulfilled" && teamRes.value?.data?.length
-    ? teamRes.value.data.map(toTeamMember) : staticTeam;
+  const results = await Promise.allSettled([get("/services?limit=100"), get("/portfolio"), get("/testimonials"), get("/settings")]);
+  const [services, projects, testimonials] = results.slice(0, 3).map((r) => (r.status === "fulfilled" ? r.value?.data || [] : []));
+  const [servicesFailed, projectsFailed, testimonialsFailed] = results.map((r) => r.status === "rejected");
 
   return {
-    services,
-    projects,
-    portfolio: projects,
-    categories: categoryList,
-    industries: staticIndustries,
-    testimonials,
-    blogPosts,
-    team,
+    // null (request failed) keeps whatever contact details are already shown.
+    settings: results[3].status === "fulfilled" ? results[3].value?.data || null : null,
+    services: services.map(toService),
+    projects: projects.map(toProject),
+    categories: ["All", ...new Set(projects.map((p) => p.category || "Website"))],
+    testimonials: testimonials.map(toTestimonial),
+    errors: { services: servicesFailed, projects: projectsFailed, testimonials: testimonialsFailed },
   };
 }

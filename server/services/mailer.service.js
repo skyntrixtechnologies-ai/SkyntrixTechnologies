@@ -1,3 +1,4 @@
+import { signUploadUrl } from "../utils/documentAccess.js";
 import nodemailer from "nodemailer";
 import { env } from "../config/env.js";
 import logger from "../utils/logger.js";
@@ -60,7 +61,7 @@ export const sendCareerNotification = (application) =>
     html: careerEmailTemplate(application),
   });
 
-export const sendNewsletterWelcome = (email) =>
+export const sendNewsletterWelcome = (email, unsubscribeUrl) =>
   sendMail({
     to: email,
     subject: "Welcome to Skyntrix Newsletter",
@@ -69,7 +70,15 @@ export const sendNewsletterWelcome = (email) =>
         <h2>Welcome aboard! 🎉</h2>
         <p>Thanks for subscribing to the Skyntrix newsletter. Expect insights on web design, development and digital growth — straight to your inbox.</p>
         <p>— Team Skyntrix</p>
+        <p style="font-size:12px;color:#666"><a href="${unsubscribeUrl}">Unsubscribe</a></p>
       </div>`,
+  });
+
+export const sendUnsubscribeLink = (email, unsubscribeUrl) =>
+  sendMail({
+    to: email,
+    subject: "Your unsubscribe link",
+    html: `<p><a href="${unsubscribeUrl}">Unsubscribe from the Skyntrix newsletter</a>. If you did not ask for this, ignore this email.</p>`,
   });
 
 export const sendResetPassword = (email, resetUrl) =>
@@ -109,7 +118,7 @@ const careerEmailTemplate = (app) => `
       ${row("Experience", app.experience || "—")}
     </table>
     ${app.message ? `<p><strong>Message:</strong><br/>${app.message}</p>` : ""}
-    ${app.resume ? `<p><a href="${app.resume}">Download Resume</a></p>` : ""}
+    ${app.resume ? `<p><a href="${signUploadUrl(app.resume)}">Download Resume</a></p>` : ""}
   </div>
 `;
 

@@ -1,3 +1,4 @@
+import { signUploadUrl } from "../utils/documentAccess.js";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -374,7 +375,7 @@ export const buildQuotationMessage = (quotation, { includePdfLink = false } = {}
     `Total Amount: \u20B9${total}`,
   ];
   if (includePdfLink && isPubliclyReachableUrl(quotation.pdfUrl)) {
-    lines.push("", `Download PDF: ${quotation.pdfUrl}`);
+    lines.push("", `Download PDF: ${signUploadUrl(quotation.pdfUrl)}`);
   }
   lines.push(
     "",
@@ -968,7 +969,7 @@ export const sendQuotationFollowUp = async (quotation) => {
   const doc = await sendWhatsAppDocument({
     to: digits,
     filePath: quotation.pdfPath || "",
-    link: isPubliclyReachableUrl(quotation.pdfUrl) ? quotation.pdfUrl : "",
+    link: isPubliclyReachableUrl(quotation.pdfUrl) ? signUploadUrl(quotation.pdfUrl) : "",
     caption: buildQuotationDocumentCaption(quotation),
     filename: `Quotation - ${quotation.quotationNumber}.pdf`,
   });

@@ -54,10 +54,16 @@ export const SITE = {
   }
 };
 
+// Digits with country code; a bare 10-digit number is taken to be Indian.
+export const dialDigits = (phone) => {
+  const digits = String(phone).replace(/\D/g, "").replace(/^0+/, "");
+  return digits.length === 10 ? `91${digits}` : digits;
+};
+
 // wa.me only accepts the number as digits (no "+", spaces or dashes).
 export const whatsAppLink = (msg = "Hi Skyntrix Technologies! I'd like to discuss a project.") =>
-  `https://wa.me/${SITE.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(msg)}`;
+  `https://wa.me/${dialDigits(SITE.whatsapp)}?text=${encodeURIComponent(msg)}`;
 
-export const telLink = (phone = SITE.phone) => `tel:+${phone.replace(/\D/g, "")}`;
+export const telLink = (phone = SITE.phone) => `tel:+${dialDigits(phone)}`;
 
 export const API_URL = (import.meta.env.VITE_API_URL || "https://skyntrixtechnologies.onrender.com/api").replace(/\/$/, "");

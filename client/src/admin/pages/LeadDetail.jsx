@@ -12,7 +12,7 @@ import { useToast } from "../Toast";
 import { Badge, Button, EmptyState, Field, Input, Loading, Modal, Select, Textarea } from "../components/Ui";
 import LeadTimeline from "../components/LeadTimeline";
 import {
-  ALL_STAGES, PRIORITIES, PRIORITY_MAP, stageMeta, progressPercent, isOverdue, formatMoney, formatDate, initials,
+  ALL_STAGES, PRIORITIES, PRIORITY_MAP, stageMeta, progressPercent, isOverdue, formatMoney, formatDate 
 } from "../utils/pipeline";
 import { cn } from "../../lib/utils";
 

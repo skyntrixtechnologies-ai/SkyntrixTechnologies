@@ -1,5 +1,5 @@
 import { FaWhatsapp, FaPhone } from "react-icons/fa6";
-import { SITE, whatsAppLink } from "../config/site";
+import { whatsAppLink, telLink } from "../config/site";
 
 export default function StickyWhatsApp() {
   return (
@@ -15,7 +15,7 @@ export default function StickyWhatsApp() {
         <span className="absolute h-3 w-3 rounded-full bg-green-300 ring-2 ring-white" style={{ top: "8px", right: "8px" }} />
       </a>
       <a
-        href={`tel:${SITE.phone.replace(/[^0-9]/g, "")}`}
+        href={telLink()}
         aria-label="Call us"
         className="grid h-14 w-14 place-items-center rounded-full bg-primary-gradient text-white shadow-soft transition-transform hover:scale-110 md:hidden"
       >

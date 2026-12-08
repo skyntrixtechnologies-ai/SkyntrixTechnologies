@@ -24,7 +24,7 @@ const CANONICAL_URL = `https://${CANONICAL_DOMAIN}/`;
 // Credentials come from the server's own seed script / env, never hardcoded
 // here and never printed - see server/utils/seed.js and server/.env.
 const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL || "admin@skyntrix.com";
-const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || "Admin@12345";
+const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD;
 
 // Where this app actually writes generated PDFs (server/services/*.service.js).
 const SERVER_ROOT = path.resolve(__dirname, "..", "..", "server");

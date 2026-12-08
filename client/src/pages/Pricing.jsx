@@ -1,3 +1,4 @@
+import { APP_FROM, WEBSITE_FROM } from "../config/prices.js";
 import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -323,7 +324,7 @@ export default function Pricing() {
       <Seo
         title="Website & Mobile App Development Pricing"
         path="/pricing"
-        description="Transparent website and mobile app development pricing from Skyntrix Technologies in Madurai. Website packages from ₹9,999 and Android app packages starting at ₹15,000."
+        description={`Website packages from ${WEBSITE_FROM} and Android app packages from ${APP_FROM}. Transparent pricing from Skyntrix Technologies in Madurai.`}
         breadcrumbs={[
           { name: "Home", url: "/" },
           { name: "Pricing" }

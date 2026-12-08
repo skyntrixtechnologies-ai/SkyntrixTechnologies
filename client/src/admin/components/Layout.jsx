@@ -4,10 +4,10 @@ import { FiMenu, FiX } from "react-icons/fi";
 import Sidebar from "./Sidebar";
 import { useAuth } from "../AuthContext";
 import { Loading } from "./Ui";
-import logo from "../../assets/logo.png"
+import logo from "../../assets/logo-160.png"
 export default function AdminLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { admin, loading } = useAuth();
+  const { loading } = useAuth();
 
   if (loading) {
     return (

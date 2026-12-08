@@ -35,7 +35,7 @@ router.post("/reset-password", authLimiter, validate(resetPasswordValidation), a
 
 // Protected
 router.get("/me", protect, asyncHandler(me));
-router.post("/logout", protect, asyncHandler(logout));
+router.post("/logout", asyncHandler(logout));
 router.post("/change-password", protect, validate(changePasswordValidation), asyncHandler(changePassword));
 
 // Admin management (super-admin only)

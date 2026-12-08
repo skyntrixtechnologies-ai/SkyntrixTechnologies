@@ -5,6 +5,14 @@ Disallow: /admin
 Disallow: /api/
 Disallow: /invoice/
 
+# OpenAI's search crawler may index public pages. A named group replaces "*",
+# so the private paths are repeated here.
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /invoice/
+
 User-agent: GPTBot
 Disallow: /
 

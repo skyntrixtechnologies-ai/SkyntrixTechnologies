@@ -1,11 +1,13 @@
 import { Helmet } from "react-helmet-async";
 import { SITE } from "../config/site";
+import { authors } from "../data/authors";
 
-const organizationSchema = {
+const organizationSchema = () => ({
   "@context": "https://schema.org",
   "@type": ["Organization", "LocalBusiness"],
+  "@id": `${SITE.url}/#organization`,
   name: SITE.name,
-  url: SITE.url,
+  url: `${SITE.url}/`,
   logo: `${SITE.url}/logo.png`,
   image: `${SITE.url}/logo.png`,
   slogan: SITE.tagline,
@@ -35,7 +37,7 @@ const organizationSchema = {
     { "@type": "State", name: "Tamil Nadu" },
     { "@type": "Country", name: "India" }
   ],
-  serviceType: [
+  knowsAbout: [
     "Website Development",
     "Mobile App Development",
     "UI/UX Design",
@@ -58,25 +60,24 @@ const organizationSchema = {
     contactType: "customer service",
     availableLanguage: ["English", "Hindi", "Tamil"]
   }
-};
+});
 
+// Google reads the site name from this, on the homepage only. alternateName is
+// listed in order of preference, with the domain as the last fallback.
 const websiteSchema = {
   "@context": "https://schema.org",
   "@type": "WebSite",
+  "@id": `${SITE.url}/#website`,
   name: SITE.name,
-  url: SITE.url,
+  alternateName: [SITE.shortName, new URL(SITE.url).hostname.replace(/^www\./, "")],
+  url: `${SITE.url}/`,
   description: SITE.description,
   inLanguage: "en-IN",
-  publisher: {
-    "@type": "Organization",
-    name: SITE.name,
-    url: SITE.url,
-    logo: `${SITE.url}/logo.png`
-  }
+  publisher: { "@id": `${SITE.url}/#organization` }
 };
 
 export function getOrganizationSchema() {
-  return organizationSchema;
+  return organizationSchema();
 }
 
 export function getWebsiteSchema() {
@@ -140,10 +141,10 @@ export function getArticleSchema(post, path) {
     description: post.excerpt,
     url: `${SITE.url}${path}`,
     image,
-    author: {
-      "@type": "Person",
-      name: post.author
-    },
+    // "Person" only for a confirmed author profile; otherwise the company.
+    author: authors.some((a) => a.id === post.authorId)
+      ? { "@type": "Person", name: post.author, url: `${SITE.url}/authors/${post.authorId}` }
+      : { "@type": "Organization", name: SITE.name, url: SITE.url },
     publisher: {
       "@type": "Organization",
       name: SITE.name,
@@ -176,11 +177,11 @@ export function getFAQSchema(items) {
 
 export default function Seo({
   title,
+  fullTitle, // used as is, without the company name suffix
   description,
   path = "/",
   image,
   type = "website",
-  article,
   noindex = false,
   jsonLd,
   breadcrumbs,
@@ -188,16 +189,18 @@ export default function Seo({
   faqs,
 }) {
   const canonical = `${SITE.url}${path}`;
-  const fullDesc = description || SITE.description;
+  // Search snippets are cut at about 160 characters; cut at a word instead.
+  const rawDesc = description || SITE.description;
+  const fullDesc = rawDesc.length > 160 ? `${rawDesc.slice(0, 157).replace(/\s+\S*$/, "")}…` : rawDesc;
   const ogImage = image || SITE.ogImage;
   const ogImageUrl = ogImage.startsWith("http") ? ogImage : `${SITE.url}${ogImage}`;
-  const titleTemplate = title ? `${title} | ${SITE.name}` : `${SITE.name} | ${SITE.tagline}`;
-  const ogTitle = title || SITE.name;
+  const titleTemplate = fullTitle ? fullTitle : title ? `${title} | ${SITE.name}` : `${SITE.name} | ${SITE.tagline}`;
+  const ogTitle = fullTitle || title || SITE.name;
   const pageKeywords = keywords || [...SITE.keywords.primary.slice(0, 5), ...SITE.keywords.secondary.slice(0, 3)];
 
   const schemas = [
-    organizationSchema,
-    websiteSchema,
+    organizationSchema(),
+    ...(path === "/" && !noindex ? [websiteSchema] : []),
     ...(breadcrumbs ? [getBreadcrumbSchema(breadcrumbs)] : []),
     ...(faqs ? [getFAQSchema(faqs)] : []),
     ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [])
@@ -213,13 +216,13 @@ export default function Seo({
       ) : (
         <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
       )}
-      <link rel="canonical" href={canonical} />
+      {!noindex && <link rel="canonical" href={canonical} />}
 
       <meta property="og:type" content={type} />
       <meta property="og:site_name" content={SITE.name} />
       <meta property="og:title" content={ogTitle} />
       <meta property="og:description" content={fullDesc} />
-      <meta property="og:url" content={canonical} />
+      {!noindex && <meta property="og:url" content={canonical} />}
       <meta property="og:image" content={ogImageUrl} />
       <meta property="og:image:alt" content={image ? ogTitle : `${SITE.name} logo`} />
       <meta property="og:locale" content="en_IN" />

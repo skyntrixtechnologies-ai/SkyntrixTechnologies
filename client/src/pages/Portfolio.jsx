@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { FaArrowRight, FaMagnifyingGlass, FaXmark } from "react-icons/fa6";
 import Seo from "../components/Seo";
-import Reveal from "../components/Reveal";
+import DataError from "../components/DataError";
 import ProjectVisual from "../components/ProjectVisual";
 import { Breadcrumbs, EngagementBand, Overline } from "../components/enterprise";
 import { useConsult } from "../components/ConsultModal";
@@ -63,7 +63,7 @@ function Facet({ label, options, value, onChange, countFor }) {
 }
 
 export default function Portfolio() {
-  const { data, loading } = useSiteData();
+  const { data, loading, reload } = useSiteData();
   const { openConsult } = useConsult();
   const [cat, setCat] = useState("All");
   const [industry, setIndustry] = useState("All");
@@ -81,7 +81,6 @@ export default function Portfolio() {
     );
   }, [cat, industry, query, projects]);
 
-  const featured = projects.find((p) => p.featured) || projects[0];
   const isFiltered = cat !== "All" || industry !== "All" || query.trim() !== "";
   const reset = () => { setCat("All"); setIndustry("All"); setQuery(""); };
   const count = (key) => (option) => (option === "All" ? projects.length : projects.filter((p) => sameText(p[key], option)).length);
@@ -96,7 +95,7 @@ export default function Portfolio() {
       <Seo
         title="Portfolio"
         path="/portfolio"
-        description="Explore Skyntrix's portfolio of premium websites, mobile apps, e-commerce and digital marketing projects for businesses across industries."
+        description="Websites, e-commerce stores and business web applications built by Skyntrix Technologies, with the problem, solution and technology behind each project."
         breadcrumbs={[
           { name: "Home", url: "/" },
           { name: "Portfolio" }
@@ -147,7 +146,7 @@ export default function Portfolio() {
               <Overline>Case studies</Overline>
               <h2 className="heading-lg mt-4 text-ink">All projects</h2>
             </div>
-            <p className="text-sm text-muted" role="status">Showing {filtered.length} of {projects.length}</p>
+            <p className="text-sm text-muted" role="status">{loading ? "Loading projects…" : `Showing ${filtered.length} of ${projects.length}`}</p>
           </div>
 
           <div className="mt-10 grid gap-8 lg:grid-cols-[16rem_1fr] lg:gap-12">
@@ -170,6 +169,10 @@ export default function Portfolio() {
                 <div className="grid gap-6 md:grid-cols-2" aria-label="Loading projects">
                   {[0, 1, 2, 3].map((i) => <div key={i} className="aspect-[4/3] animate-pulse rounded-lg bg-line/60" />)}
                 </div>
+              ) : data?.errors?.projects ? (
+                <DataError what="our projects" onRetry={reload} />
+              ) : projects.length === 0 ? (
+                <p className="rounded-lg border border-dashed border-ink/20 bg-white px-6 py-20 text-center text-muted">Case studies will be published here soon.</p>
               ) : filtered.length === 0 ? (
                 <div className="rounded-lg border border-dashed border-ink/20 bg-white px-6 py-20 text-center">
                   <p className="font-display text-xl font-bold text-ink">No projects match these filters</p>

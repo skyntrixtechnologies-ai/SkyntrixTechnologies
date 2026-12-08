@@ -13,9 +13,15 @@ const base = createCrudController(Career, {
   documentName: "CareerApplication",
 });
 
+const APPLICATION_FIELDS = ["name", "email", "phone", "position", "experience", "portfolio", "message"];
+
 // PUBLIC - apply: create new application (multipart, resume PDF optional)
 export const apply = asyncHandler(async (req, res) => {
-  const body = req.body;
+  // Only these fields are accepted from the public; status and notes are admin-only.
+  const body = {};
+  for (const field of APPLICATION_FIELDS) {
+    if (typeof req.body?.[field] === "string") body[field] = req.body[field].trim();
+  }
   if (req.file) {
     const file = await uploadFile(req.file, { folder: "skyntrix/resumes", resourceType: "raw" });
     body.resume = file.url;
@@ -25,7 +31,7 @@ export const apply = asyncHandler(async (req, res) => {
   // Fire-and-forget notification
   sendCareerNotification(doc).catch(() => {});
   invalidateChartsCache();
-  return ApiResponse.created(res, "Application submitted", doc);
+  return ApiResponse.created(res, "Application submitted", { id: doc._id });
 });
 
 // PUBLIC - list open positions (status-based). Placeholder uses positions from applications.

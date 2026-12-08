@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
-import logo from "../assets/logo.png";
-import logoFull from "../assets/logo-full.png";
+import logo from "../assets/logo-160.png";
+import logoFull from "../assets/logo-full-600.png";
 
 // Official brand mark (src/assets/logo.png) beside the company wordmark.
 // The mark is always rendered at its native 1:1 ratio — never stretched or recoloured.
@@ -11,8 +11,8 @@ export default function Logo({ dark = false, full = false, className = "" }) {
         <img
           src={logoFull}
           alt="Skyntrix Technologies"
-          width="1435"
-          height="348"
+          width="600"
+          height="146"
           className="h-10 w-auto object-contain transition-transform duration-300 group-hover:scale-105 sm:h-11"
         />
       </Link>

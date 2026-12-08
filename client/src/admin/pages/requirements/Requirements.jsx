@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  FaSearch, FaEye, FaEdit, FaTrash, FaPlus, FaFileInvoiceDollar, FaWhatsapp, FaBuilding, FaDownload,
+  FaSearch, FaEye, FaEdit, FaTrash, FaFileInvoiceDollar, FaWhatsapp, FaBuilding, FaDownload
 } from "react-icons/fa";
 import { FaFileCirclePlus } from "react-icons/fa6";
 import { adminGet, adminPost, adminDelete } from "../../api";

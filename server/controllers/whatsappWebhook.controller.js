@@ -40,16 +40,15 @@ export const receiveWebhook = asyncHandler(async (req, res) => {
   const raw = req.body;
   if (!raw || !Buffer.isBuffer(raw) || !raw.length) return res.sendStatus(400);
 
-  if (env.whatsapp.webhookAppSecret) {
-    const signature = req.get("x-hub-signature-256") || "";
-    const expected = `sha256=${crypto.createHmac("sha256", env.whatsapp.webhookAppSecret).update(raw).digest("hex")}`;
-    const actual = signature.slice("sha256=".length);
-    const expectedDigest = expected.slice("sha256=".length);
-    const ok = signature && actual.length === expectedDigest.length && crypto.timingSafeEqual(Buffer.from(actual), Buffer.from(expectedDigest));
-    if (!ok) {
-      logger.warn("[WhatsApp] webhook signature mismatch - event ignored");
-      return res.sendStatus(401);
-    }
+  if (!env.whatsapp.webhookAppSecret) {
+    logger.error("[WhatsApp] WHATSAPP_WEBHOOK_APP_SECRET is not set - event rejected");
+    return res.sendStatus(503);
+  }
+  const signature = Buffer.from(req.get("x-hub-signature-256") || "");
+  const expected = Buffer.from(`sha256=${crypto.createHmac("sha256", env.whatsapp.webhookAppSecret).update(raw).digest("hex")}`);
+  if (signature.length !== expected.length || !crypto.timingSafeEqual(signature, expected)) {
+    logger.warn("[WhatsApp] webhook signature mismatch - event ignored");
+    return res.sendStatus(401);
   }
 
   let payload;

@@ -2,6 +2,7 @@ import { createContext, useContext, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { FaXmark, FaCalendarCheck } from "react-icons/fa6";
 import LeadForm from "./LeadForm";
+import { useDialog } from "../lib/useDialog";
 
 const Ctx = createContext(null);
 export const useConsult = () => useContext(Ctx);
@@ -17,6 +18,7 @@ export function ConsultProvider({ children }) {
     setPrefill(isSelection ? selection : null);
     setOpen(true);
   };
+  const dialogRef = useDialog(open, () => setOpen(false));
   return (
     <Ctx.Provider value={{ open, close: () => setOpen(false), openConsult }}>
       {children}
@@ -32,6 +34,11 @@ export function ConsultProvider({ children }) {
               animate={{ scale: 1, y: 0, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
+              ref={dialogRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="consult-title"
+              tabIndex={-1}
               className="w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-soft"
             >
               <div className="relative bg-primary-gradient p-6 text-white">
@@ -40,7 +47,7 @@ export function ConsultProvider({ children }) {
                   <FaXmark />
                 </button>
                 <span className="text-xs font-semibold uppercase tracking-widest text-white/80">Free Consultation</span>
-                <h3 className="mt-1 font-display text-2xl font-bold">Let's Discuss Your Project</h3>
+                <h2 id="consult-title" className="mt-1 font-display text-2xl font-bold">Let's Discuss Your Project</h2>
                 <p className="mt-1 text-sm text-white/80">Book a free 30-minute strategy call. Zero pressure, zero obligations.</p>
                 {prefill?.plan && (
                   <p className="mt-3 inline-flex flex-wrap items-center gap-x-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">

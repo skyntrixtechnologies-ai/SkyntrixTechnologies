@@ -1,3 +1,4 @@
+import { cdnImage } from "../lib/cdnImage";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-motion";
 import { Link } from "react-router-dom";
@@ -82,7 +83,7 @@ function CardArt({ project, front, right, narrow }) {
     <>
       {isImageUrl(project.image) ? (
         <img
-          src={project.image}
+          src={cdnImage(project.image, 1280)}
           alt=""
           loading="lazy"
           decoding="async"

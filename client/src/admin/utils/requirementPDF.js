@@ -95,6 +95,7 @@ const formatValue = (raw, fmt) => {
 
 const buildFilename = (r) => {
   const base = String(r.projectName || r.businessName || "Project")
+    // eslint-disable-next-line no-control-regex -- control characters are illegal in file names
     .replace(/[\\/:*?"<>|\u0000-\u001f]/g, "")
     .replace(/\s+/g, " ")
     .trim()
@@ -756,7 +757,7 @@ export async function generateRequirementPDF(requirement) {
   y = renderSection(doc, logo, "Technical Requirements", technicalRows(r), y);
   y = renderSection(doc, logo, "Budget & Timeline", budgetRows(r), y);
   y = renderSection(doc, logo, "Additional Requirements", additionalRows(r), y);
-  y = renderInternalNotes(doc, logo, r.internalNotes, y);
+  renderInternalNotes(doc, logo, r.internalNotes, y);
 
   const pages = doc.getNumberOfPages();
   for (let i = 1; i <= pages; i += 1) {

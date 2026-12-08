@@ -7,7 +7,7 @@ import path from "path";
 // Matches server/config/env.js's default PORT (5000) — override with DEV_API_TARGET if your server runs elsewhere.
 const DEV_API_TARGET = process.env.DEV_API_TARGET || "http://localhost:5000";
 
-export default defineConfig({
+export default defineConfig(({ isSsrBuild }) => ({
   plugins: [react()],
   resolve: {
     alias: {
@@ -33,11 +33,12 @@ export default defineConfig({
     outDir: "build",
     rollupOptions: {
       output: {
-        manualChunks: {
+        // Vendor chunks apply to the browser build only (the pre-render build externalises them).
+        manualChunks: isSsrBuild ? undefined : {
           vendor: ["react", "react-dom", "react-router-dom"],
           animation: ["framer-motion", "gsap"],
         },
       },
     },
   },
-});
+}));

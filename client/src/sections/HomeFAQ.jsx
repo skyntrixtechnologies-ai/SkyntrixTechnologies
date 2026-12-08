@@ -1,4 +1,3 @@
-import Reveal from "../components/Reveal";
 import SectionHeading from "../components/SectionHeading";
 import FAQ from "../components/FAQ";
 import { faqsGeneral } from "../data/content";

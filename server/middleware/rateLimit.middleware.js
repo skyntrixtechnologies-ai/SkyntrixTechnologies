@@ -14,6 +14,19 @@ export const apiLimiter = rateLimit({
   },
 });
 
+// Public forms that store data or send email
+export const formLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: env.rateLimit.formMax,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    statusCode: 429,
+    message: "Too many submissions - please try again in 15 minutes.",
+  },
+});
+
 // Stricter limiter for auth endpoints (login, forgot, etc.)
 export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,

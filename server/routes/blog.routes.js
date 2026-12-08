@@ -1,3 +1,4 @@
+import { enforcePermissions, limitPublishing } from "../middleware/enforcePermissions.middleware.js";
 import { Router } from "express";
 import {
   createBlog,
@@ -23,11 +24,11 @@ router.get("/", asyncHandler(fetchPublicBlogs));
 router.get("/public/:slug", asyncHandler(fetchBlogBySlug));
 
 // ADMIN
-router.use("/admin", protect);
+router.use("/admin", protect, enforcePermissions);
 router.get("/admin", asyncHandler(listBlogs));
 router.get("/admin/:id", idParam, asyncHandler(listBlogDetail));
-router.post("/admin", uploadImage, validate(blogValidation), asyncHandler(createBlog));
-router.put("/admin/:id", uploadImage, asyncHandler(updateBlog));
+router.post("/admin", uploadImage, limitPublishing, validate(blogValidation), asyncHandler(createBlog));
+router.put("/admin/:id", uploadImage, limitPublishing, asyncHandler(updateBlog));
 router.put("/admin/:id/status", idParam, requirePermission("publish"), asyncHandler(updateBlogStatus));
 router.delete("/admin/:id", requirePermission("delete"), asyncHandler(deleteBlog));
 

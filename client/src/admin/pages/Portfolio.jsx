@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { FaPlus, FaPen, FaTrash, FaSearch } from "react-icons/fa";
 import { adminGet, adminPost, adminPut, adminDelete } from "../api";
 import { useToast } from "../Toast";
+import { useFilePreview } from "../useFilePreview";
 import { Badge, Button, EmptyState, Field, Input, Loading, Modal, PageHeader, Select, Switch, Textarea } from "../components/Ui";
 
 const statusOptions = [
@@ -34,6 +35,7 @@ const toFormValues = (row) => {
   for (const f of fields) {
     if (f.type === "tags") v[f.name] = Array.isArray(row?.[f.name]) ? row[f.name].join(", ") : "";
     else if (f.type === "switch") v[f.name] = !!row?.[f.name];
+    else if (f.name === "status") v[f.name] = row?.status || "draft";
     else v[f.name] = row?.[f.name] ?? "";
   }
   return v;
@@ -100,6 +102,7 @@ export default function Portfolio() {
         continue;
       }
       if (typeof v === "boolean") { fd.append(f.name, v ? "true" : "false"); continue; }
+      if (v === "" && (f.type === "number" || f.type === "select")) continue;
       fd.append(f.name, v);
     }
     if (thumb) fd.append("image", thumb);
@@ -117,10 +120,10 @@ export default function Portfolio() {
     try {
       const fd = buildFormData();
       const url = `/portfolio/admin${editingId ? `/${editingId}` : ""}`;
-      if (editingId) await adminPut(url, fd, true);
+      if (editingId) await adminPut(url, fd);
       else await adminPost(url, fd);
       toast.ok(`Project ${editingId ? "updated" : "created"}`);
-      close();
+      setOpen(false);
       fetchData();
     } catch (e) {
       setError(e.message);
@@ -152,7 +155,7 @@ export default function Portfolio() {
     }
   };
 
-  const thumbnail = form.thumbnail;
+  const thumbnail = useFilePreview(thumb) || rows.find((r) => r._id === editingId)?.thumbnail;
 
   return (
     <div>
@@ -248,7 +251,7 @@ export default function Portfolio() {
                 </Field>
               ) : f.type === "select" ? (
                 <Field label={f.label} required={f.required}>
-                  <Select value={form[f.name] || ""} options={f.options || []} onChange={(e) => setField(f.name, e.target.value)} />
+                  <Select value={form[f.name] || ""} options={f.options || []} onChange={(e) => setField(f.name, e.target.value)} placeholder={false} />
                 </Field>
               ) : f.type === "switch" ? (
                 <div className="mt-6"><Switch checked={!!form[f.name]} onChange={(v) => setField(f.name, v)} label={f.label} /></div>
@@ -267,7 +270,7 @@ export default function Portfolio() {
           <div className="sm:col-span-2">
             <Field label="Thumbnail image">
               <div className="flex items-center gap-3">
-                {thumbnail && <img src={thumbnail} alt="" className="h-14 w-14 rounded-lg object-cover" />}
+                {thumbnail && <img src={thumbnail} alt="Thumbnail preview" className="h-14 w-14 rounded-lg object-cover" />}
                 <input type="file" accept="image/*" onChange={(e) => setThumb(e.target.files?.[0] || null)}
                   className="block w-full text-sm text-ink/60 file:mr-3 file:rounded-lg file:border-0 file:bg-primary/10 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-primary" />
               </div>

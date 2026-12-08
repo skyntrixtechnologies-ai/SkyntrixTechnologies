@@ -1,47 +1,4 @@
-export const testimonials = [
-  {
-    quote: "Skyntrix rebuilt our e-commerce platform and sales nearly doubled. They understood our customers better than we did and delivered a site that converts beautifully.",
-    author: "Priya Menon",
-    role: "CEO, Zeva Fashion",
-    company: "E-commerce",
-    avatar: "P"
-  },
-  {
-    quote: "From strategy to launch, the team was professional, transparent and incredibly skilled. Our new healthcare app modernised how our clinic operates.",
-    author: "Dr. Ananya Rao",
-    role: "Founder, MediPulse Health",
-    company: "Healthcare",
-    avatar: "A"
-  },
-  {
-    quote: "The attention to design detail is unmatched. Investors were blown away by our SaaS dashboard demo. Truly a world-class partner.",
-    author: "Rahul Sharma",
-    role: "CEO, Growthly Inc.",
-    company: "SaaS",
-    avatar: "R"
-  },
-  {
-    quote: "Our restaurant's online orders jumped 45% after the redesign. Skyntrix brought our brand to life on the web.",
-    author: "Imran Khan",
-    role: "Owner, TasteBuds",
-    company: "Restaurant",
-    avatar: "I"
-  },
-  {
-    quote: "Professional, responsive and results-driven. They treat your business like their own and go above and beyond every milestone.",
-    author: "Sneha Iyer",
-    role: "Director, EstateHub Realty",
-    company: "Real Estate",
-    avatar: "S"
-  },
-  {
-    quote: "Working with Skyntrix felt like extending our in-house team with elite talent. Communication, quality, and delivery were all exceptional.",
-    author: "Karan Malik",
-    role: "Owner, FitTech",
-    company: "Fitness",
-    avatar: "K"
-  }
-];
+import { APP_FROM, WEBSITE_FROM } from "../config/prices.js";
 
 export const stats = [
   { value: 4, suffix: "", label: "Dedicated Experts" },
@@ -129,7 +86,7 @@ export const whyChooseUs = [
 export const faqsGeneral = [
   {
     q: "How much does a project cost?",
-    a: "Every engagement is scoped to your goals. Websites start around ₹24,999, mobile apps from ₹15,000, and we tailor packages for any budget."
+    a: `Every engagement is scoped to your goals. Websites start from ${WEBSITE_FROM}, mobile apps from ${APP_FROM}, and we tailor packages for any budget.`
   },
   {
     q: "How long will it take?",
@@ -151,15 +108,6 @@ export const faqsGeneral = [
     q: "How do we get started?",
     a: "Simply book a free consultation. We'll understand your goals, propose a plan and timeline — no pressure, no agreement needed."
   }
-];
-
-export const team = [
-  { name: "Arjun Skyntrix", role: "Founder & CEO", bio: "Product strategist with 10+ years leading digital growth for global brands.", avatar: "AS", skills: ["Product Strategy", "Leadership", "Business Growth"], email: "hello@skyntrix.com", social: { linkedin: "https://www.linkedin.com/in/skyntrix", twitter: "https://x.com/skyntrix" } },
-  { name: "Meera Nair", role: "VP of Design", bio: "Award-winning designer obsessed with beautiful, usable interfaces.", avatar: "MN", skills: ["UI/UX", "Design Systems", "Figma"], email: "hello@skyntrix.com", social: { linkedin: "https://www.linkedin.com/in/skyntrix", dribbble: "https://dribbble.com/skyntrix" } },
-  { name: "Vikram Singh", role: "Head of Engineering", bio: "Full-stack architect building scalable, secure web platforms.", avatar: "VS", skills: ["Node.js", "MongoDB", "AWS"], email: "hello@skyntrix.com", social: { linkedin: "https://www.linkedin.com/in/skyntrix", github: "https://github.com/skyntrix" } },
-  { name: "Ishita Patel", role: "Marketing Lead", bio: "Growth marketer driving measurable ROI across SEO & social.", avatar: "IP", skills: ["SEO", "Social Media", "Growth"], email: "hello@skyntrix.com", social: { linkedin: "https://www.linkedin.com/in/skyntrix", instagram: "https://instagram.com/skyntrix" } },
-  { name: "Rohan Desai", role: "Senior Developer", bio: "React & Node specialist crafting fast, maintainable products.", avatar: "RD", skills: ["React", "Next.js", "Node.js"], email: "hello@skyntrix.com", social: { linkedin: "https://www.linkedin.com/in/skyntrix", github: "https://github.com/skyntrix" } },
-  { name: "Anjali Menon", role: "Project Manager", bio: "Keeps projects on time, on budget and on brand.", avatar: "AM", skills: ["Agile", "Delivery", "Client Success"], email: "hello@skyntrix.com", social: { linkedin: "https://www.linkedin.com/in/skyntrix" } }
 ];
 
 export const values = [

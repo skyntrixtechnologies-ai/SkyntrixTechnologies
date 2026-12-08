@@ -1,3 +1,4 @@
+import { enforcePermissions } from "../middleware/enforcePermissions.middleware.js";
 import { Router } from "express";
 import {
   apply,
@@ -11,18 +12,20 @@ import {
 import { protect } from "../middleware/auth.middleware.js";
 import { requirePermission } from "../middleware/permission.middleware.js";
 import { uploadResume } from "../middleware/upload.middleware.js";
+import { checkResume } from "../middleware/resumeUpload.middleware.js";
+import { formLimiter } from "../middleware/rateLimit.middleware.js";
 import asyncHandler from "../utils/asyncHandler.js";
-import { idParam, careerStatusValidation } from "../validations/crud.validation.js";
+import { idParam, careerApplyValidation, careerStatusValidation } from "../validations/crud.validation.js";
 import { validate } from "../middleware/validate.middleware.js";
 
 const router = Router();
 
 // PUBLIC
-router.post("/apply", uploadResume, asyncHandler(apply));
+router.post("/apply", formLimiter, uploadResume, checkResume, validate(careerApplyValidation), asyncHandler(apply));
 router.get("/jobs", asyncHandler(listJobs));
 
 // ADMIN
-router.use("/admin", protect);
+router.use("/admin", protect, enforcePermissions);
 router.get("/admin", asyncHandler(listApplications));
 router.get("/admin/:id", idParam, asyncHandler(getApplication));
 router.put("/admin/:id/status", validate(careerStatusValidation), asyncHandler(updateStatus));

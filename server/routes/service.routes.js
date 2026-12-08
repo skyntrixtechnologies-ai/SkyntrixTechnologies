@@ -1,3 +1,4 @@
+import { enforcePermissions, limitPublishing } from "../middleware/enforcePermissions.middleware.js";
 import { Router } from "express";
 import {
   createService,
@@ -23,11 +24,11 @@ router.get("/", asyncHandler(fetchPublicServices));
 router.get("/public/:slug", asyncHandler(fetchServiceBySlug));
 
 // ADMIN (protected)
-router.use("/admin", protect);
+router.use("/admin", protect, enforcePermissions);
 router.get("/admin", asyncHandler(listServices));
 router.get("/admin/:id", idParam, asyncHandler(listServiceDetail));
-router.post("/admin", uploadImage, validate(serviceValidation), asyncHandler(createService));
-router.put("/admin/:id", uploadImage, asyncHandler(updateService));
+router.post("/admin", uploadImage, limitPublishing, validate(serviceValidation), asyncHandler(createService));
+router.put("/admin/:id", uploadImage, limitPublishing, asyncHandler(updateService));
 router.put("/admin/:id/status", idParam, requirePermission("publish"), asyncHandler(updateServiceStatus));
 router.delete("/admin/:id", requirePermission("delete"), asyncHandler(deleteService));
 

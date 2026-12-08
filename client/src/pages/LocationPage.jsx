@@ -1,38 +1,33 @@
 import { useParams, Link } from "react-router-dom";
 import { FaArrowRight, FaChevronLeft, FaCheck, FaPhone, FaEnvelope, FaLocationDot } from "react-icons/fa6";
 import { motion } from "framer-motion";
-import Seo, { getFAQSchema, getBreadcrumbSchema } from "../components/Seo";
+import Seo from "../components/Seo";
 import Reveal from "../components/Reveal";
 import FAQ from "../components/FAQ";
 import CtaSection from "../components/CtaSection";
-import { Icon } from "../components/icons";
 import { locationPages } from "../data/locations";
-import { projects as allProjects } from "../data/portfolio";
-import { SITE } from "../config/site";
+import NotFound from "./NotFound";
+import { useSiteData } from "../lib/SiteDataContext";
+import { findService } from "../lib/relations";
+import { SITE, telLink } from "../config/site";
 
 export default function LocationPage() {
   const { slug } = useParams();
   const location = locationPages.find((l) => l.slug === slug);
+  const { data } = useSiteData();
 
-  if (!location) {
-    return (
-      <>
-        <Seo title="Location not found" path={`/locations/${slug}`} noindex />
-        <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">
-          <h1 className="heading-lg text-ink">Location not found</h1>
-          <Link to="/" className="btn-primary mt-6">Back to Home</Link>
-        </div>
-      </>
-    );
-  }
+  if (!location) return <NotFound title="Location Not Found" />;
 
-  const relatedProjects = location.projects
-    .map((p) => allProjects.find((pr) => pr.slug === p))
-    .filter(Boolean);
+  // Only services that are actually offered, linked by their live slug.
+  const offered = location.services.flatMap((s) => {
+    const live = findService(data?.services || [], s.slug);
+    return live ? [{ ...s, slug: live.slug }] : [];
+  });
+  // Not claimed to be local: these are simply recent featured projects.
+  const relatedProjects = (data?.projects || []).filter((p) => p.featured).slice(0, 3);
 
   const breadcrumbs = [
     { name: "Home", url: "/" },
-    { name: "Locations", url: "/" },
     { name: location.name }
   ];
 
@@ -43,7 +38,7 @@ export default function LocationPage() {
         path={`/locations/${slug}`}
         description={location.meta.description}
         breadcrumbs={breadcrumbs}
-        jsonLd={[getFAQSchema(location.faqs), getBreadcrumbSchema(breadcrumbs)].filter(Boolean)}
+        faqs={location.faqs}
         keywords={location.meta.keywords}
       />
 
@@ -93,7 +88,7 @@ export default function LocationPage() {
             <h2 className="heading-lg mt-4">Our Services in {location.name}</h2>
           </Reveal>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {location.services.map((s, i) => (
+            {offered.map((s, i) => (
               <Reveal key={s.slug} delay={i * 0.05}>
                 <Link to={`/services/${s.slug}`} className="card group block p-6 transition-all hover:-translate-y-1 hover:shadow-soft">
                   <h3 className="font-display text-lg font-bold text-ink transition-colors group-hover:text-primary">{s.name}</h3>
@@ -128,7 +123,7 @@ export default function LocationPage() {
           <div className="container-x">
             <Reveal className="mb-10 text-center">
               <span className="label">Portfolio</span>
-              <h2 className="heading-lg mt-4">Projects from {location.name}</h2>
+              <h2 className="heading-lg mt-4">Recent projects</h2>
             </Reveal>
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {relatedProjects.map((p, i) => (
@@ -168,7 +163,7 @@ export default function LocationPage() {
               <h2 className="heading-lg">Get in Touch</h2>
               <p className="mx-auto mt-4 max-w-xl text-lg text-white/85">Ready to start your project in {location.name}? Contact us for a free consultation.</p>
               <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
-                <a href={`tel:${SITE.phone.replace(/[^0-9]/g, "")}`} className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 font-semibold text-primary transition-all hover:shadow-glow">
+                <a href={telLink()} className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 font-semibold text-primary transition-all hover:shadow-glow">
                   <FaPhone className="h-4 w-4" /> {SITE.phone}
                 </a>
                 <a href={`mailto:${SITE.email}`} className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-6 py-3.5 font-semibold text-white backdrop-blur transition-all hover:bg-white/20">

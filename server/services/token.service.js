@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 
@@ -7,7 +8,11 @@ export const generateAccessToken = (adminId, role) =>
 export const generateRefreshToken = (adminId) =>
   jwt.sign({ sub: adminId, type: "refresh" }, env.jwt.refreshSecret, {
     expiresIn: env.jwt.refreshExpiresIn,
+    jwtid: crypto.randomUUID(), // two tokens issued in the same second still differ
   });
+
+// Only this digest is stored, so a database leak does not hand out sessions.
+export const hashToken = (token) => crypto.createHash("sha256").update(String(token)).digest("hex");
 
 export const verifyAccessToken = (token) => jwt.verify(token, env.jwt.secret);
 
@@ -22,10 +27,12 @@ export const accessCookieOptions = () => ({
   path: "/",
 });
 
+// "none" is needed when the website and API are on different sites (Vercel + Render).
+// It applies only to the refresh cookie; the access cookie stays "lax" to avoid CSRF.
 export const refreshCookieOptions = () => ({
   httpOnly: true,
-  secure: env.isProd,
-  sameSite: "lax",
+  secure: env.isProd || env.jwt.refreshSameSite === "none",
+  sameSite: env.jwt.refreshSameSite,
   maxAge: ms(env.jwt.refreshExpiresIn),
   path: "/api/auth",
 });

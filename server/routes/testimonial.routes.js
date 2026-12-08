@@ -1,3 +1,4 @@
+import { enforcePermissions, limitPublishing } from "../middleware/enforcePermissions.middleware.js";
 import { Router } from "express";
 import {
   createTestimonial,
@@ -21,11 +22,11 @@ const router = Router();
 router.get("/", asyncHandler(fetchPublicTestimonials));
 
 // ADMIN
-router.use("/admin", protect);
+router.use("/admin", protect, enforcePermissions);
 router.get("/admin", asyncHandler(listTestimonials));
 router.get("/admin/:id", idParam, asyncHandler(listTestimonialDetail));
-router.post("/admin", uploadImage, validate(testimonialValidation), asyncHandler(createTestimonial));
-router.put("/admin/:id", uploadImage, asyncHandler(updateTestimonial));
+router.post("/admin", uploadImage, limitPublishing, validate(testimonialValidation), asyncHandler(createTestimonial));
+router.put("/admin/:id", uploadImage, limitPublishing, asyncHandler(updateTestimonial));
 router.put("/admin/:id/status", idParam, requirePermission("publish"), asyncHandler(updateTestimonialStatus));
 router.delete("/admin/:id", requirePermission("delete"), asyncHandler(deleteTestimonial));
 

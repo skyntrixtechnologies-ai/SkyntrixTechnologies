@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { FaCopy, FaFilePdf, FaWhatsapp, FaEnvelope, FaFileInvoice } from "react-icons/fa6";
+import { FaCopy, FaWhatsapp, FaEnvelope, FaFileInvoice } from "react-icons/fa6";
 import { Modal, Button } from "../Ui";
 import { buildInvoiceMessagePreview, formatMobileNumber, formatDate } from "../../utils/invoice";
 

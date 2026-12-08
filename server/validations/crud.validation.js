@@ -24,6 +24,28 @@ export const testimonialValidation = [
   body("review").trim().notEmpty().withMessage("Review is required"),
   body("rating").optional().isInt({ min: 1, max: 5 }).withMessage("Rating must be 1-5"),
 ];
+const text = (field, max) =>
+  body(field).optional().isString().withMessage(`${field} must be text`).isLength({ max }).withMessage(`${field} is too long`);
+export const careerApplyValidation = [
+  body("name").isString().trim().notEmpty().withMessage("Name is required").isLength({ max: 100 }).withMessage("name is too long"),
+  body("email").isString().trim().isEmail().withMessage("Valid email required"),
+  text("phone", 30),
+  text("position", 100),
+  text("experience", 100),
+  body("portfolio").optional({ values: "falsy" }).isURL({ protocols: ["http", "https"], require_protocol: true }).withMessage("Portfolio must be a full http(s) link"),
+  text("message", 3000),
+];
+export const leadCreateValidation = [
+  body("name").isString().bail().trim().notEmpty().withMessage("Name is required").isLength({ max: 100 }).withMessage("Name is too long"),
+  body("email").isString().bail().trim().isEmail().withMessage("Valid email required"),
+  text("phone", 30),
+  text("company", 150),
+  text("service", 100),
+  text("type", 100),
+  text("budget", 50),
+  text("message", 3000),
+  text("source", 200),
+];
 export const careerStatusValidation = [
   body("status")
     .isIn(["new", "reviewed", "interviewed", "rejected", "hired", "archived"])

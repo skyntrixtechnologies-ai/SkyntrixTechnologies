@@ -32,7 +32,7 @@ export const requirePermission = (actionName) => {
   return (req, res, next) => {
     if (!req.admin) return next(ApiError.unauthorized("Not authorized."));
     if (req.admin.role === "super-admin") return next();
-    if (!req.admin.permissions || req.admin.permissions[flag]) return next();
+    if (req.admin.permissions?.[flag]) return next();
     return next(ApiError.forbidden(`Missing '${flag}' permission.`));
   };
 };

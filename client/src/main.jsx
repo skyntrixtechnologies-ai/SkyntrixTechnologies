@@ -15,6 +15,14 @@ createRoot(document.getElementById("root")).render(
   </HelmetProvider>
 );
 
+// After a new deployment an open tab may ask for a file that no longer exists: reload once.
+window.addEventListener("vite:preloadError", (event) => {
+  if (sessionStorage.getItem("skyntrix_chunk_reload")) return;
+  sessionStorage.setItem("skyntrix_chunk_reload", "1");
+  event.preventDefault();
+  window.location.reload();
+});
+
 // Offline fallback for full page loads (see public/sw.js). Production only, so it never interferes with Vite dev.
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));

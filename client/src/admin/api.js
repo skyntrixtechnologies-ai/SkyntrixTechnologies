@@ -1,5 +1,7 @@
 import axios from "axios";
 import { API_URL } from "../config/site";
+import { dedupeInFlight } from "../lib/dedupeInFlight";
+import { createSessionRetry } from "../lib/sessionRetry";
 
 export const TOKEN_KEY = "skyntrix_admin_token";
 export const API_BASE = API_URL.length ? API_URL.replace(/\/$/, "") : "/api";
@@ -16,16 +18,32 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+const endSession = () => {
+  localStorage.removeItem(TOKEN_KEY);
+  const { pathname } = window.location;
+  const signedOutPage = ["/login", "/forgot-password", "/reset-password"].some((p) => pathname.endsWith(p));
+  if (pathname.startsWith("/admin") && !signedOutPage) {
+    window.location.href = "/admin/login";
+  }
+};
+
+const retryWithNewSession = createSessionRetry({
+  getToken: () => localStorage.getItem(TOKEN_KEY),
+  // Plain axios: this call must not pass through the interceptors below.
+  refresh: async () => {
+    const res = await axios.post(`${API_BASE}/auth/refresh`, {}, { withCredentials: true });
+    localStorage.setItem(TOKEN_KEY, res.data.data.accessToken);
+  },
+  send: (config) => api(config),
+  endSession,
+});
+
 api.interceptors.response.use(
   (res) => res.data,
-  (error) => {
-    const status = error.response?.status;
-    const isLogin = error.config?.url?.includes("/auth/login");
-    if (status === 401 && !isLogin) {
-      localStorage.removeItem(TOKEN_KEY);
-      if (window.location.pathname.startsWith("/admin") && !window.location.pathname.endsWith("/login")) {
-        window.location.href = "/admin/login";
-      }
+  async (error) => {
+    if (error.response?.status === 401) {
+      const retried = await retryWithNewSession(error.config);
+      if (retried) return retried.value;
     }
     const msg = error.response?.data?.message || error.message || "Request failed.";
     return Promise.reject(new Error(msg));
@@ -43,9 +61,10 @@ const withHeaders = (data, extra = {}) => {
   };
 };
 
-export const adminPost = (url, data) => api.post(url, data, { headers: withHeaders(data) });
-export const adminPut = (url, data) => api.put(url, data, { headers: withHeaders(data) });
-export const adminDelete = (url) => api.delete(url);
+// A repeated click while the same write is still running reuses that request.
+export const adminPost = dedupeInFlight("post", (url, data) => api.post(url, data, { headers: withHeaders(data) }));
+export const adminPut = dedupeInFlight("put", (url, data) => api.put(url, data, { headers: withHeaders(data) }));
+export const adminDelete = dedupeInFlight("delete", (url) => api.delete(url));
 
 // Send takeoverable FormData for multipart-capable routes.
 export const submitForm = async (url, { values, files = [], method = "post" }) => {

@@ -68,7 +68,12 @@ export const createCrudController = (Model, options = {}) => {
   });
 
   const updateStatus = asyncHandler(async (req, res) => {
-    const doc = await Model.findByIdAndUpdate(req.params.id, { [statusField]: req.body.status }, { new: true });
+    const status = req.body?.status;
+    const allowed = Model.schema.path(statusField)?.enumValues || [];
+    if (typeof status !== "string" || !status || (allowed.length && !allowed.includes(status))) {
+      throw ApiError.badRequest(`Choose a valid status${allowed.length ? `: ${allowed.join(", ")}` : ""}.`);
+    }
+    const doc = await Model.findByIdAndUpdate(req.params.id, { [statusField]: status }, { new: true, runValidators: true });
     if (!doc) throw ApiError.notFound(`${documentName} not found`);
     return ApiResponse.ok(res, `${documentName} status updated`, doc);
   });

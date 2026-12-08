@@ -1,3 +1,5 @@
+import { authorizeRoles } from "../middleware/permission.middleware.js";
+import { enforcePermissions } from "../middleware/enforcePermissions.middleware.js";
 import { Router } from "express";
 import {
   getPublicSettings,
@@ -17,6 +19,6 @@ router.get("/", asyncHandler(getPublicSettings));
 // ADMIN
 router.use("/admin", protect);
 router.get("/admin", asyncHandler(getSettings));
-router.put("/admin", uploadSettingsFiles, asyncHandler(updateSettings));
+router.put("/admin", authorizeRoles("super-admin", "admin"), enforcePermissions, uploadSettingsFiles, asyncHandler(updateSettings));
 
 export default router;

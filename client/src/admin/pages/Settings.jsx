@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { adminGet, adminPut } from "../api";
 import { useToast } from "../Toast";
-import { Button, Input, Loading, PageHeader, Field, Textarea } from "../components/Ui";
+import { Button, Input, Loading, PageHeader, Field, Textarea, Switch } from "../components/Ui";
 
 const groups = [
   { key: "company", label: "Company", fields: ["name", "shortName", "tagline", "email", "careersEmail", "phone", "whatsapp", "address", "hours"] },
@@ -17,6 +17,7 @@ export default function Settings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({});
+  const [publish, setPublish] = useState(false);
   const [files, setFiles] = useState({ logoMain: null, logoFooter: null, favicon: null, ogImage: null });
 
   const load = async () => {
@@ -31,6 +32,7 @@ export default function Settings() {
         for (const field of g.fields) f[`${g.key}.${field}`] = grp[field] ?? "";
       }
       setForm(f);
+      setPublish(!!s.publishToWebsite);
     } catch (e) {
       toast.error(e.message);
     } finally {
@@ -46,13 +48,14 @@ export default function Settings() {
     setSaving(true);
     try {
       const fd = new FormData();
+      fd.append("publishToWebsite", String(publish));
       for (const g of groups) {
         const obj = {};
         for (const field of g.fields) obj[field] = form[`${g.key}.${field}`] || "";
         fd.append(g.key, JSON.stringify(obj));
       }
       Object.entries(files).forEach(([k, v]) => { if (v) fd.append(k, v); });
-      await adminPut("/settings/admin", fd, true);
+      await adminPut("/settings/admin", fd);
       toast.ok("Settings saved");
       load();
     } catch (e) {
@@ -82,6 +85,15 @@ export default function Settings() {
       />
 
       <div className="space-y-6">
+        <div className="card p-5">
+          <Switch checked={publish} onChange={setPublish} label="Show these contact details on the public website" />
+          <p className="mt-2 text-sm text-ink/60">
+            Check the email, tagline and phone below first. When on, filled-in Company and Social values replace the
+            website's built-in ones; empty fields are left as they are. Company name, logos, SEO, footer and analytics
+            fields are not connected to the website.
+          </p>
+        </div>
+
         {/* Logos */}
         <div className="card p-5">
           <h2 className="mb-4 font-display font-bold text-ink">Logos & Media</h2>

@@ -8,6 +8,8 @@ import {
   generateAccessToken,
   generateRefreshToken,
   verifyRefreshToken,
+  verifyAccessToken,
+  hashToken,
   accessCookieOptions,
   refreshCookieOptions,
 } from "../services/token.service.js";
@@ -27,8 +29,10 @@ const setAuthCookies = (res, accessToken, refreshToken) => {
 };
 
 const clearAuthCookies = (res) => {
-  res.clearCookie(env.jwt.cookieName, { path: "/" });
-  res.clearCookie(env.jwt.refreshCookieName, { path: "/api/auth" });
+  const { maxAge: _a, ...access } = accessCookieOptions();
+  const { maxAge: _r, ...refreshOpts } = refreshCookieOptions();
+  res.clearCookie(env.jwt.cookieName, access);
+  res.clearCookie(env.jwt.refreshCookieName, refreshOpts);
 };
 
 // POST /api/auth/login
@@ -65,7 +69,7 @@ export const login = asyncHandler(async (req, res) => {
 
   const accessToken = generateAccessToken(admin._id, admin.role);
   const refreshToken = generateRefreshToken(admin._id);
-  admin.refreshToken = refreshToken;
+  admin.refreshToken = hashToken(refreshToken);
   await admin.save({ validateBeforeSave: false });
 
   setAuthCookies(res, accessToken, refreshToken);
@@ -83,8 +87,7 @@ export const login = asyncHandler(async (req, res) => {
 
 // POST /api/auth/refresh
 export const refresh = asyncHandler(async (req, res) => {
-  const refreshToken =
-    req.body.refreshToken || req.cookies?.[env.jwt.refreshCookieName];
+  const refreshToken = req.cookies?.[env.jwt.refreshCookieName];
 
   if (!refreshToken) throw ApiError.unauthorized("Refresh token missing.");
 
@@ -96,17 +99,20 @@ export const refresh = asyncHandler(async (req, res) => {
   }
 
   const admin = await Admin.findById(decoded.sub).select("+refreshToken");
-  if (!admin || admin.refreshToken !== refreshToken) {
+  if (!admin || admin.refreshToken !== hashToken(refreshToken)) {
     throw ApiError.unauthorized("Invalid refresh token.");
+  }
+  if (!admin.isActive || admin.changedPasswordAfter(decoded.iat)) {
+    throw ApiError.unauthorized("Session ended. Please log in again.");
   }
 
   const newAccess = generateAccessToken(admin._id, admin.role);
   const newRefresh = generateRefreshToken(admin._id);
-  admin.refreshToken = newRefresh;
+  admin.refreshToken = hashToken(newRefresh);
   await admin.save({ validateBeforeSave: false });
 
   setAuthCookies(res, newAccess, newRefresh);
-  return ApiResponse.ok(res, "Tokens refreshed", { accessToken: newAccess, refreshToken: newRefresh });
+  return ApiResponse.ok(res, "Tokens refreshed", { accessToken: newAccess });
 });
 
 // GET /api/auth/me
@@ -117,22 +123,32 @@ export const me = asyncHandler(async (req, res) => {
 
 // POST /api/auth/logout
 export const logout = asyncHandler(async (req, res) => {
-  const refreshToken = req.body.refreshToken || req.cookies?.[env.jwt.refreshCookieName];
+  // Works with an expired access token too, so the refresh token is always revoked.
+  const refreshToken = req.cookies?.[env.jwt.refreshCookieName];
+  let admin = null;
   if (refreshToken) {
-    const admin = await Admin.findOne({ refreshToken });
-    if (admin) {
-      admin.refreshToken = undefined;
-      await admin.save({ validateBeforeSave: false });
+    admin = await Admin.findOne({ refreshToken: hashToken(refreshToken) });
+  }
+  if (!admin) {
+    const bearer = req.headers.authorization?.startsWith("Bearer ") ? req.headers.authorization.slice(7) : null;
+    try {
+      if (bearer) admin = await Admin.findById(verifyAccessToken(bearer).sub);
+    } catch (e) {
+      /* expired or invalid: nothing to revoke */
     }
   }
-  logoutLog(req);
+  if (admin) {
+    admin.refreshToken = undefined;
+    await admin.save({ validateBeforeSave: false });
+    logoutLog(req, admin.email);
+  }
   clearAuthCookies(res);
   return ApiResponse.ok(res, "Logged out successfully");
 });
 
-async function logoutLog(req) {
+async function logoutLog(req, adminEmail) {
   try {
-    await AuditLog.create({ action: "logout", adminEmail: req.admin?.email, ip: req.ip });
+    await AuditLog.create({ action: "logout", adminEmail, ip: req.ip });
   } catch (e) {}
 }
 
@@ -140,7 +156,7 @@ async function logoutLog(req) {
 export const forgotPassword = asyncHandler(async (req, res) => {
   const { email } = req.body;
   const admin = await Admin.findOne({ email }).select("+resetPasswordToken +resetPasswordExpires");
-  if (!admin) {
+  if (!admin || admin.isActive === false) {
     // Don't reveal; always return success
     return ApiResponse.ok(res, "If that email exists, a reset link has been sent.");
   }
@@ -151,7 +167,10 @@ export const forgotPassword = asyncHandler(async (req, res) => {
   await admin.save({ validateBeforeSave: false });
 
   const resetUrl = `${env.appUrl}/admin/reset-password?token=${token}`;
-  await sendResetPassword(admin.email, resetUrl);
+  // Not awaited: a mail failure or delay must not reveal that the account exists.
+  Promise.resolve()
+    .then(() => sendResetPassword(admin.email, resetUrl))
+    .catch((err) => logger.error(`Password reset email failed: ${err.message}`));
   await AuditLog.create({ action: "forgot_password", adminEmail: admin.email, ip: req.ip });
 
   return ApiResponse.ok(res, "If that email exists, a reset link has been sent.");
@@ -171,6 +190,8 @@ export const resetPassword = asyncHandler(async (req, res) => {
   admin.resetPasswordToken = undefined;
   admin.resetPasswordExpires = undefined;
   admin.refreshToken = undefined;
+  admin.failedLoginAttempts = 0;
+  admin.lockedUntil = null;
   await admin.save();
 
   await AuditLog.create({ action: "reset_password", adminEmail: admin.email });

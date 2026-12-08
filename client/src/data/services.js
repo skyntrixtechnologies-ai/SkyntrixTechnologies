@@ -1,10 +1,12 @@
+import { APP_FROM, WEBSITE_FROM } from "../config/prices.js";
+
 export const services = [
   {
     slug: "website-development",
     name: "Website Development",
     short: "High-performance websites that load fast, convert visitors, and scale with your business.",
     icon: "globe",
-    priceFrom: "₹24,999",
+    priceFrom: WEBSITE_FROM,
     overview: "We engineer conversion-focused websites using modern stacks (React, Next.js, Node.js) that deliver blinding speed, flawless responsiveness, and SEO-ready architecture. From corporate sites to complex web apps and e-commerce platforms, every build is handcrafted for growth.",
     features: [
       "Custom web design & development",
@@ -41,7 +43,7 @@ export const services = [
     name: "Mobile App Development",
     short: "Native & cross-platform apps that users love, built for iOS, Android and the web.",
     icon: "phone",
-    priceFrom: "₹15,000",
+    priceFrom: APP_FROM,
     overview: "From MVP to enterprise apps, we design, build, and ship mobile applications with exceptional UX, offline support, push notifications, and robust backend APIs — so you stay connected to customers anywhere, anytime.",
     features: [
       "Native iOS & Android development",
@@ -69,7 +71,7 @@ export const services = [
     ],
     faqs: [
       { q: "Which platforms do you support?", a: "We build for iOS, Android, and responsive web using both native and cross-platform technologies." },
-      { q: "How much does an app cost?", a: "App packages start at ₹15,000 for a basic Android app. Final cost depends on the number of screens, features and integrations." },
+      { q: "How much does an app cost?", a: `App packages start at ${APP_FROM} for a basic Android app. Final cost depends on the number of screens, features and integrations.` },
       { q: "Can you maintain my app after launch?", a: "Yes, we offer ongoing maintenance, updates, and feature development plans." }
     ]
   },

@@ -16,8 +16,8 @@ import Logo from "./Logo";
 import Newsletter from "./Newsletter";
 import { useConsult } from "./ConsultModal";
 import { SITE, whatsAppLink, telLink } from "../config/site";
+import { OPEN_CONSENT_EVENT } from "../lib/analytics";
 import { useSiteData } from "../lib/SiteDataContext";
-import { services as staticServices } from "../data/services";
 import { NAV_LINKS } from "../config/navigation";
 
 const industriesList = [
@@ -28,7 +28,7 @@ const industriesList = [
   { label: "Small Business", to: "/industries/small-business" },
 ];
 
-const socials = [
+const socials = () => [
   { icon: FaLinkedin, href: SITE.social.linkedin, label: "LinkedIn" },
   { icon: FaXTwitter, href: SITE.social.twitter, label: "X (Twitter)" },
   { icon: FaInstagram, href: SITE.social.instagram, label: "Instagram" },
@@ -61,7 +61,7 @@ function FooterLink({ to, children }) {
 export default function Footer() {
   const { data } = useSiteData();
   const { openConsult } = useConsult();
-  const list = (data?.services?.length ? data.services : staticServices).map((s) => ({ label: s.name, slug: s.slug }));
+  const list = (data?.services || []).map((s) => ({ label: s.name, slug: s.slug }));
 
   return (
     <footer className="relative overflow-hidden">
@@ -102,9 +102,9 @@ export default function Footer() {
             <p className="mt-2 max-w-sm text-sm leading-relaxed text-white/55">
               Websites, mobile apps and custom software for growing businesses — designed and built in Madurai.
             </p>
-            {socials.length > 0 && (
+            {socials().length > 0 && (
               <div className="mt-5 flex flex-wrap gap-2.5">
-                {socials.map((s) => (
+                {socials().map((s) => (
                   <a
                     key={s.label}
                     href={s.href}
@@ -120,7 +120,7 @@ export default function Footer() {
             )}
           </div>
 
-          <nav aria-label="Services" className="lg:col-span-2">
+          <nav aria-label="Services" className={list.length ? "lg:col-span-2" : "hidden lg:col-span-2 lg:block lg:invisible"}>
             <h2 className={heading}>Services</h2>
             <ul className="mt-5 space-y-2">
               {list.map((s) => (
@@ -179,6 +179,7 @@ export default function Footer() {
           <div className="flex gap-5">
             <Link to="/privacy" className="transition-colors hover:text-white">Privacy Policy</Link>
             <Link to="/terms" className="transition-colors hover:text-white">Terms &amp; Conditions</Link>
+            <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_CONSENT_EVENT))} className="transition-colors hover:text-white">Cookie settings</button>
           </div>
         </div>
         </div>

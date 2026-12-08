@@ -1,3 +1,4 @@
+import { cdnImage } from "../lib/cdnImage";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { FaArrowRight, FaClock, FaRegNewspaper } from "react-icons/fa6";
@@ -54,7 +55,7 @@ export default function BlogPreview() {
                   <div className="relative aspect-[16/9] overflow-hidden bg-gradient-to-br from-primary via-accent to-secondary">
                     {cover ? (
                       <img
-                        src={cover}
+                        src={cdnImage(cover, 800)}
                         alt=""
                         loading="lazy"
                         decoding="async"

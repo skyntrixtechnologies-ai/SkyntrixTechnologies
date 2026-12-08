@@ -13,7 +13,7 @@ import InvoicePreviewModal from "../../components/invoices/InvoicePreviewModal";
 import GenerateReceiptModal from "../../components/receipts/GenerateReceiptModal";
 import {
   formatMoney, formatMobileNumber, formatDate, fullDateTime, timeAgo, downloadInvoicePdf, isOverdue,
-  PAYMENT_METHOD_OPTIONS, INVOICE_TYPE_OPTIONS,
+  PAYMENT_METHOD_OPTIONS 
 } from "../../utils/invoice";
 
 const STATUS_BADGE = {
@@ -235,7 +235,7 @@ export default function InvoiceDetail() {
   };
 
   const handleCopyLink = async () => {
-    const url = `${window.location.origin}/invoice/${id}`;
+    const url = `${window.location.origin}/invoice/${id}?t=${invoice.shareToken}`;
     try {
       await navigator.clipboard.writeText(url);
       toast.ok("Public invoice link copied");

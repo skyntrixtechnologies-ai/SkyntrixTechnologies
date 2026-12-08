@@ -2,6 +2,8 @@ import mongoose from "mongoose";
 
 const websiteSettingsSchema = new mongoose.Schema(
   {
+    // Off until an admin has checked the values below; the website uses its built-in details until then.
+    publishToWebsite: { type: Boolean, default: false },
     company: {
       name: { type: String, default: "Skyntrix Technologies" },
       shortName: { type: String, default: "Skyntrix" },

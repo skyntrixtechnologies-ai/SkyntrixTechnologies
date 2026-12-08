@@ -7,7 +7,7 @@ import { useState } from "react";
 import { useAuth } from "../AuthContext";
 import { useToast } from "../Toast";
 import { cn } from "../../lib/utils";
-import logo from "../../assets/logo.png"
+import logo from "../../assets/logo-160.png"
 const links = [
   { to: "/admin/dashboard", label: "Dashboard", icon: FaTachometerAlt },
   { to: "/admin/services", label: "Services", icon: FaCogs },

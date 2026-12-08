@@ -2,15 +2,18 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { FaXmark, FaGift } from "react-icons/fa6";
 import Newsletter from "./Newsletter";
+import { useDialog } from "../lib/useDialog";
 
 export default function ExitIntentPopup() {
   const [show, setShow] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+  const dialogRef = useDialog(show, () => setShow(false));
 
   useEffect(() => {
     if (sessionStorage.getItem("skyntrix-popup")) return;
     const onExit = (e) => {
-      if (e.clientY <= 0 && !sessionStorage.getItem("skyntrix-popup")) {
+      // Never on top of another dialog.
+      if (e.clientY <= 0 && !sessionStorage.getItem("skyntrix-popup") && !document.querySelector('[role="dialog"]')) {
         setShow(true);
         sessionStorage.setItem("skyntrix-popup", "1");
         document.removeEventListener("mouseout", onExit);
@@ -37,13 +40,18 @@ export default function ExitIntentPopup() {
             animate={{ scale: 1, y: 0, opacity: 1 }}
             exit={{ scale: 0.92, opacity: 0 }}
             onClick={(e) => e.stopPropagation()}
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="exit-title"
+            tabIndex={-1}
             className="relative w-full max-w-md overflow-hidden rounded-3xl bg-primary-gradient p-8 text-center text-white shadow-soft"
           >
             <button onClick={() => { setShow(false); setDismissed(true); }} aria-label="Close" className="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-full bg-white/20 hover:bg-white/30">
               <FaXmark />
             </button>
             <span className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-white/15"><FaGift className="h-7 w-7" /></span>
-            <h3 className="font-display text-2xl font-bold">Wait — Don't Go Yet!</h3>
+            <h2 id="exit-title" className="font-display text-2xl font-bold">Wait — Don't Go Yet!</h2>
             <p className="mt-2 text-sm text-white/85">Subscribe for exclusive tips, case studies & a free website audit guide. No spam, ever.</p>
             <div className="mt-5 flex justify-center">
               <Newsletter />

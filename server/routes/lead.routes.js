@@ -1,3 +1,4 @@
+import { enforcePermissions } from "../middleware/enforcePermissions.middleware.js";
 import { Router } from "express";
 import {
   createLead,
@@ -29,6 +30,7 @@ import {
   reminderIdParam,
   attachmentIdParam,
   leadStatusValidation,
+  leadCreateValidation,
   leadNoteValidation,
   reminderCreateValidation,
   reminderUpdateValidation,
@@ -36,14 +38,15 @@ import {
   pipelineBoardQuery,
 } from "../validations/crud.validation.js";
 import { validate } from "../middleware/validate.middleware.js";
+import { formLimiter } from "../middleware/rateLimit.middleware.js";
 
 const router = Router();
 
 // PUBLIC
-router.post("/", asyncHandler(createLead));
+router.post("/", formLimiter, validate(leadCreateValidation), asyncHandler(createLead));
 
 // ADMIN
-router.use("/admin", protect);
+router.use("/admin", protect, enforcePermissions);
 
 // Pipeline (static routes before :id routes)
 router.get("/admin/pipeline/board", validate(pipelineBoardQuery), asyncHandler(getPipelineBoard));

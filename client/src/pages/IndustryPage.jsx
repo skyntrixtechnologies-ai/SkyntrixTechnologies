@@ -1,42 +1,28 @@
 import { useParams, Link } from "react-router-dom";
 import { FaArrowRight, FaChevronLeft, FaCheck } from "react-icons/fa6";
 import { motion } from "framer-motion";
-import Seo, { getFAQSchema, getBreadcrumbSchema } from "../components/Seo";
+import Seo from "../components/Seo";
 import Reveal from "../components/Reveal";
 import FAQ from "../components/FAQ";
 import CtaSection from "../components/CtaSection";
 import { Icon } from "../components/icons";
 import { industryPages } from "../data/industries";
-import { services as allServices } from "../data/services";
-import { projects as allProjects } from "../data/portfolio";
+import NotFound from "./NotFound";
+import { useSiteData } from "../lib/SiteDataContext";
+import { findService, projectsForIndustry } from "../lib/relations";
 
 export default function IndustryPage() {
   const { slug } = useParams();
   const industry = industryPages.find((i) => i.slug === slug);
+  const { data } = useSiteData();
 
-  if (!industry) {
-    return (
-      <>
-        <Seo title="Industry not found" path={`/industries/${slug}`} noindex />
-        <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">
-          <h1 className="heading-lg text-ink">Industry not found</h1>
-          <Link to="/" className="btn-primary mt-6">Back to Home</Link>
-        </div>
-      </>
-    );
-  }
+  if (!industry) return <NotFound title="Industry Not Found" />;
 
-  const relatedServices = industry.services
-    .map((s) => allServices.find((sv) => sv.slug === s))
-    .filter(Boolean);
-
-  const relatedProjects = industry.projects
-    .map((p) => allProjects.find((pr) => pr.slug === p))
-    .filter(Boolean);
+  const relatedServices = industry.services.map((s) => findService(data?.services || [], s)).filter(Boolean);
+  const relatedProjects = projectsForIndustry(data?.projects || [], slug).slice(0, 3);
 
   const breadcrumbs = [
     { name: "Home", url: "/" },
-    { name: "Industries", url: "/" },
     { name: industry.name }
   ];
 
@@ -47,7 +33,7 @@ export default function IndustryPage() {
         path={`/industries/${slug}`}
         description={industry.short}
         breadcrumbs={breadcrumbs}
-        jsonLd={[getFAQSchema(industry.faqs), getBreadcrumbSchema(breadcrumbs)].filter(Boolean)}
+        faqs={industry.faqs}
         keywords={[`${industry.name} software development`, `${industry.name} website development`, `${industry.name} app development`, `Skyntrix ${industry.name}`]}
       />
 

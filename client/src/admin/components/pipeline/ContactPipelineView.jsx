@@ -8,8 +8,8 @@ import { useToast } from "../../Toast";
 import { Button, EmptyState, Input, Loading } from "../Ui";
 import RequirementFormModal from "../requirements/RequirementFormModal";
 import {
-  CONTACT_PIPELINE_STAGES, contactStageMeta, contactProgressPercent,
-  formatMoney, formatMobileNumber, formatDate,
+  contactStageMeta, contactProgressPercent,
+  formatMoney, formatMobileNumber, formatDate
 } from "../../utils/requirement";
 import { cn } from "../../../lib/utils";
 

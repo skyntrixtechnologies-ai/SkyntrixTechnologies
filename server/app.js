@@ -16,6 +16,7 @@ import { notFound, errorHandler } from "./middleware/errorHandler.middleware.js"
 import { apiLimiter } from "./middleware/rateLimit.middleware.js";
 import { auditRequest } from "./middleware/audit.middleware.js";
 import logger from "./utils/logger.js";
+import { guardUploads, signResponsesForAdmins } from "./utils/documentAccess.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -65,13 +66,16 @@ app.use(xss());
 app.use(compression());
 
 // --- Logging ---
+morgan.token("url", (req) => (req.originalUrl || req.url).replace(/\/s\/\d+\.[\w-]+\//, "/s/[signed]/").replace(/([?&]t=)[^&]+/, "$1[token]"));
 app.use(morgan(env.isProd ? "combined" : "dev", { stream: { write: (msg) => logger.info(msg.trim()) } }));
 
 // --- Audit (non-blocking request logging) ---
 app.use(auditRequest);
 
 // --- Static: uploaded local files fallback ---
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+// Private files need a signed URL (see utils/documentAccess.js).
+app.use("/uploads", guardUploads, express.static(path.join(__dirname, "uploads"), { index: false }));
+app.use(signResponsesForAdmins);
 
 // --- Rate limiting applied to all API routes ---
 app.use(env.apiPrefix, apiLimiter);

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate, Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext";
 import { useToast } from "../Toast";
 import { Button, Field, Input, Spinner } from "../components/Ui";
@@ -60,6 +60,7 @@ export default function Login() {
           {error && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</div>}
 
           <Button type="submit" className="w-full" loading={busy}>{busy ? "Signing in..." : "Sign in"}</Button>
+          <Link to="/admin/forgot-password" className="block text-center text-sm text-primary hover:underline">Forgot password?</Link>
         </form>
 
         <p className="mt-4 text-center text-xs text-ink/40">Protected area · Skyntrix Technologies</p>

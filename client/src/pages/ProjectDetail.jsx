@@ -1,3 +1,6 @@
+import { cdnImage } from "../lib/cdnImage";
+import NotFound from "./NotFound";
+import DataError from "../components/DataError";
 import { useParams, Link } from "react-router-dom";
 import { FaArrowRight, FaQuoteLeft } from "react-icons/fa6";
 import { motion } from "framer-motion";
@@ -10,9 +13,9 @@ import { useSiteData } from "../lib/SiteDataContext";
 
 export default function ProjectDetail() {
   const { slug } = useParams();
-  const { data, loading } = useSiteData();
+  const { data, loading, reload } = useSiteData();
   const projects = data?.projects || [];
-  const project = projects.find((p) => p.slug === slug) || projects[0];
+  const project = projects.find((p) => p.slug === slug);
   const related = project ? projects.filter((p) => p.category === project.category && p.id !== project.id).slice(0, 3) : [];
 
   if (loading && !project) {
@@ -27,15 +30,15 @@ export default function ProjectDetail() {
   }
 
   if (!project) {
-    return (
-      <>
-        <Seo title="Project not found" path={`/portfolio/${slug}`} noindex />
-        <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">
-          <h1 className="heading-lg text-ink">Project not found</h1>
-          <Link to="/portfolio" className="btn-primary mt-6">Back to Portfolio</Link>
-        </div>
-      </>
-    );
+    if (data?.errors?.projects !== false) {
+      return (
+        <>
+          <Seo title="Portfolio" path={`/portfolio/${slug}`} noindex />
+          <div className="container-x py-40"><DataError what="this project" onRetry={reload} /></div>
+        </>
+      );
+    }
+    return <NotFound title="Project Not Found" />;
   }
 
   const facts = [
@@ -50,7 +53,10 @@ export default function ProjectDetail() {
     { label: "Our Solution", text: project.solution }
   ].filter((part) => part.text);
 
-  const hasDemo = /^https?:\/\//i.test(project.liveDemo || "");
+  const isWebLink = (url) => /^https?:\/\//i.test(url || "");
+  const hasDemo = isWebLink(project.liveDemo);
+  const hasCode = isWebLink(project.github);
+  const gallery = (project.images || []).filter(Boolean);
 
   const projectSchema = {
     "@context": "https://schema.org",
@@ -62,8 +68,6 @@ export default function ProjectDetail() {
       "@type": "Organization",
       name: "Skyntrix Technologies"
     },
-    dateCreated: "2026",
-    applicationCategory: project.category,
     keywords: project.technologies?.join(", ")
   };
 
@@ -142,11 +146,31 @@ export default function ProjectDetail() {
                 {hasDemo && (
                   <a href={project.liveDemo} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between rounded-md border border-ink/20 bg-white px-5 py-3.5 text-sm font-semibold text-ink transition-colors hover:border-ink">View live demo <FaArrowRight className="h-3.5 w-3.5" /></a>
                 )}
+                {hasCode && (
+                  <a href={project.github} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between rounded-md border border-ink/20 bg-white px-5 py-3.5 text-sm font-semibold text-ink transition-colors hover:border-ink">View on GitHub <FaArrowRight className="h-3.5 w-3.5" /></a>
+                )}
               </div>
             </div>
           </aside>
         </div>
       </section>
+
+      {gallery.length > 0 && (
+        <section className="bg-white pb-16 md:pb-24">
+          <div className="container-x">
+            <h2 className="heading-md mb-8 text-ink">Project gallery</h2>
+            <ul className="grid gap-6 sm:grid-cols-2">
+              {gallery.map((src, i) => (
+                <li key={src} className="overflow-hidden rounded-lg border border-line bg-lavender">
+                  <a href={src} target="_blank" rel="noopener noreferrer">
+                    <img src={cdnImage(src, 1000)} alt={`${project.title}, screenshot ${i + 1}`} loading="lazy" className="aspect-video w-full object-cover" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
 
       {/* Outcome and client voice */}
       {(project.results || project.testimonial?.quote) && (

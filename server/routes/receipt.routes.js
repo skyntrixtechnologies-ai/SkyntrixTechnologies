@@ -1,3 +1,5 @@
+import { authorizeRoles } from "../middleware/permission.middleware.js";
+import { enforcePermissions } from "../middleware/enforcePermissions.middleware.js";
 import { Router } from "express";
 import {
   generateReceipt,
@@ -22,16 +24,17 @@ import {
 } from "../validations/receipt.validation.js";
 
 const router = Router();
+const adminsOnly = authorizeRoles("super-admin", "admin");
 
 // All receipt routes are admin-only (JWT protected).
-router.use(protect);
+router.use(protect, enforcePermissions);
 
 // Static / action routes before the :id routes
 router.get("/stats", asyncHandler(getReceiptStats));
 router.get("/history", asyncHandler(listReceiptHistory));
-router.post("/generate", validate(generateReceiptValidation), asyncHandler(generateReceipt));
-router.post("/:id/regenerate", validate(receiptIdParam), asyncHandler(regenerateReceipt));
-router.post("/:id/resend", validate(resendReceiptValidation), asyncHandler(resendReceipt));
+router.post("/generate", adminsOnly, validate(generateReceiptValidation), asyncHandler(generateReceipt));
+router.post("/:id/regenerate", adminsOnly, validate(receiptIdParam), asyncHandler(regenerateReceipt));
+router.post("/:id/resend", adminsOnly, validate(resendReceiptValidation), asyncHandler(resendReceipt));
 router.get("/:id/download", validate(receiptIdParam), asyncHandler(downloadReceipt));
 router.get("/:id/logs", validate([...receiptIdParam, ...receiptLogsQuery]), asyncHandler(getReceiptSendLogs));
 

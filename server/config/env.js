@@ -1,4 +1,5 @@
 import dotenv from "dotenv";
+import { assertSecrets } from "./secrets.js";
 import path from "path";
 import { fileURLToPath } from "url";
 
@@ -14,6 +15,8 @@ const bool = (v) => v === "true";
 // domains surviving a migration. Never fall back to a third-party deployment
 // host (e.g. a *.vercel.app URL) here.
 const SITE_URL = (process.env.SITE_URL || "https://www.skyntrixtechnologies.in").replace(/\/+$/, "");
+
+assertSecrets();
 
 export const env = {
   nodeEnv: process.env.NODE_ENV || "development",
@@ -36,23 +39,22 @@ export const env = {
   mongodbUri: process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/skyntrix",
   databaseUrl: process.env.DATABASE_URL || "",
 
-  qpJwt: {
-    secret: process.env.QUICKPARK_JWT_SECRET || "quickpark-jwt-secret",
-    expiresIn: process.env.QUICKPARK_JWT_EXPIRES_IN || "1d",
-    refreshSecret: process.env.QUICKPARK_REFRESH_SECRET || "quickpark-refresh-secret",
-    refreshExpiresIn: process.env.QUICKPARK_REFRESH_EXPIRES_IN || "7d",
-    cookieName: process.env.QUICKPARK_COOKIE_NAME || "quickpark_at",
-    refreshCookieName: process.env.QUICKPARK_REFRESH_COOKIE_NAME || "quickpark_rt",
-  },
-
   jwt: {
-    secret: process.env.JWT_SECRET || "skyntrix-jwt-secret",
+    secret: process.env.JWT_SECRET,
     expiresIn: process.env.JWT_EXPIRES_IN || "1d",
-    refreshSecret: process.env.REFRESH_TOKEN_SECRET || "skyntrix-refresh-secret",
+    refreshSecret: process.env.REFRESH_TOKEN_SECRET,
     refreshExpiresIn: process.env.REFRESH_TOKEN_EXPIRES_IN || "7d",
     cookieName: process.env.JWT_COOKIE_NAME || "skyntrix_at",
     refreshCookieName: process.env.REFRESH_COOKIE_NAME || "skyntrix_rt",
+    refreshSameSite: ["lax", "strict", "none"].includes(process.env.REFRESH_COOKIE_SAMESITE)
+      ? process.env.REFRESH_COOKIE_SAMESITE
+      : "lax",
   },
+
+  // Signed links to private files. Defaults to a key derived from JWT_SECRET.
+  documentLinkSecret: process.env.DOCUMENT_LINK_SECRET || `documents:${process.env.JWT_SECRET}`,
+  documentLinkTtlSeconds: (Number(process.env.DOCUMENT_LINK_TTL_HOURS) || 168) * 3600,
+  invoiceShareTtlSeconds: (Number(process.env.INVOICE_SHARE_TTL_DAYS) || 30) * 86400,
 
   cloudinary: {
     cloudName: process.env.CLOUDINARY_CLOUD_NAME || "",
@@ -107,12 +109,13 @@ export const env = {
     windowMs: Number(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
     max: Number(process.env.RATE_LIMIT_MAX) || 200,
     authMax: Number(process.env.AUTH_RATE_LIMIT_MAX) || 50,
+    formMax: Number(process.env.FORM_RATE_LIMIT_MAX) || 20,
   },
 
   seed: {
     name: process.env.SEED_ADMIN_NAME || "Administrator",
-    email: process.env.SEED_ADMIN_EMAIL || "admin@skyntrix.com",
-    password: process.env.SEED_ADMIN_PASSWORD || "Admin@12345",
+    email: process.env.SEED_ADMIN_EMAIL || "",
+    password: process.env.SEED_ADMIN_PASSWORD || "",
     role: process.env.SEED_ADMIN_ROLE || "super-admin",
   },
 };

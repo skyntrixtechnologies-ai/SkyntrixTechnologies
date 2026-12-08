@@ -1,3 +1,5 @@
+import { authorizeRoles } from "../middleware/permission.middleware.js";
+import { enforcePermissions } from "../middleware/enforcePermissions.middleware.js";
 import { Router } from "express";
 import {
   createInvoice,
@@ -36,13 +38,14 @@ import {
 } from "../validations/invoice.validation.js";
 
 const router = Router();
+const adminsOnly = authorizeRoles("super-admin", "admin");
 
 // Public (no auth) share endpoint: the client invoice view page reads from
 // here. Must be registered before the protect middleware below.
 router.get("/share/:id", validate(invoiceIdParam), asyncHandler(getPublicInvoice));
 
 // All invoice routes are admin-only (JWT protected).
-router.use(protect);
+router.use(protect, enforcePermissions);
 
 // Static / action routes before the :id routes
 router.get("/stats", asyncHandler(getInvoiceStats));
@@ -53,9 +56,9 @@ router.get("/overdue", asyncHandler(listOverdueInvoices));
 router.post("/overdue/remind", asyncHandler(sendOverdueReminders));
 router.post("/:id/resend", validate(sendInvoiceValidation), asyncHandler(resendInvoice));
 router.post("/:id/duplicate", validate(invoiceIdParam), asyncHandler(duplicateInvoice));
-router.post("/:id/payments", validate(paymentValidation), asyncHandler(recordInvoicePayment));
-router.post("/:id/mark-paid", validate(markPaidValidation), asyncHandler(markInvoicePaid));
-router.post("/:id/cancel", validate(invoiceIdParam), asyncHandler(cancelInvoice));
+router.post("/:id/payments", adminsOnly, validate(paymentValidation), asyncHandler(recordInvoicePayment));
+router.post("/:id/mark-paid", adminsOnly, validate(markPaidValidation), asyncHandler(markInvoicePaid));
+router.post("/:id/cancel", adminsOnly, validate(invoiceIdParam), asyncHandler(cancelInvoice));
 router.get("/:id/download", validate(invoiceIdParam), asyncHandler(downloadInvoice));
 router.get("/:id/logs", validate([...invoiceIdParam, ...invoiceLogsQuery]), asyncHandler(getInvoiceSendLogs));
 

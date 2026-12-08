@@ -4,11 +4,9 @@ import PageHero from "../components/PageHero";
 import HeroCinematicArt from "../components/HeroCinematicArt";
 import Reveal from "../components/Reveal";
 import SectionHeading from "../components/SectionHeading";
-import Stats from "../sections/Stats";
 // import TeamSection from "../sections/TeamSection";
 import CtaSection from "../components/CtaSection";
 import { values, timeline } from "../data/content";
-import { useSiteData } from "../lib/SiteDataContext";
 
 const achievements = [
   // { value: "4", label: "Dedicated Team Members" },
@@ -16,17 +14,7 @@ const achievements = [
   { value: "100%", label: "Client-Focused Approach" },
   { value: "24/7", label: "Support & Communication" }
 ];
-const certifications = [
-  "Modern Web Technologies",
-  "Mobile App Development",
-  "UI/UX Design Standards",
-  "SEO Best Practices",
-  "Cloud Deployment Ready"
-];
-
 export default function About() {
-  const { data } = useSiteData();
-  const team = data?.team || [];
   return (
     <>
       <Seo

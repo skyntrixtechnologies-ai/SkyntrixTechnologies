@@ -13,7 +13,7 @@ import InvoiceStatCards from "../../components/invoices/InvoiceStatCards";
 import GenerateReceiptModal from "../../components/receipts/GenerateReceiptModal";
 import {
   INVOICE_STATUS_OPTIONS, INVOICE_PAYMENT_STATUS_OPTIONS, INVOICE_TYPE_OPTIONS, INVOICE_SORT_OPTIONS,
-  formatMoney, formatMobileNumber, formatDate, downloadInvoicePdf, exportInvoicesCsv, isOverdue,
+  formatMoney, formatDate, downloadInvoicePdf, exportInvoicesCsv, isOverdue
 } from "../../utils/invoice";
 
 const TYPE_LABEL = Object.fromEntries(INVOICE_TYPE_OPTIONS.map((o) => [o.value, o.label]));

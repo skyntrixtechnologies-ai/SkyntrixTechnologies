@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  FaSearch, FaBell, FaCalendarAlt, FaUser, FaArrowRight, FaTag, FaMoneyBill,
-  FaExclamationTriangle, FaTasks, FaPaperPlane, FaClock, FaChevronDown,
+  FaSearch, FaBell, FaCalendarAlt, FaArrowRight, FaMoneyBill,
+  FaExclamationTriangle, FaTasks, FaPaperPlane, FaClock 
 } from "react-icons/fa";
 import { FaFileInvoiceDollar } from "react-icons/fa6";
 import { adminGet, adminPut } from "../../api";

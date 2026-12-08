@@ -1,3 +1,4 @@
+import { cdnImage } from "../lib/cdnImage";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { FaLinkedinIn, FaGithub, FaEnvelope, FaXTwitter, FaDribbble, FaInstagram } from "react-icons/fa6";
@@ -46,7 +47,6 @@ function TeamCard({ member, index }) {
     || (member.name || "?").split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
   const socials = SOCIAL_ICONS.filter(({ key }) => member.social?.[key]);
-  const hasSkills = Array.isArray(member.skills) && member.skills.length > 0;
 
   return (
     <motion.div
@@ -62,7 +62,7 @@ function TeamCard({ member, index }) {
         <div className="absolute inset-0 -m-2 rounded-full bg-primary-gradient opacity-20 blur-xl transition-opacity duration-500 group-hover:opacity-40" />
         <div className="relative rounded-full bg-gradient-to-tr from-primary via-primary to-secondary p-[3px] shadow-soft transition-transform duration-500 group-hover:scale-[1.05]">
           {member.photo ? (
-            <img src={member.photo} alt={`${member.name} portrait`} loading="lazy" className="h-24 w-24 rounded-full object-cover" />
+            <img src={cdnImage(member.photo, 192)} alt={`${member.name} portrait`} loading="lazy" className="h-24 w-24 rounded-full object-cover" />
           ) : (
             <span className="grid h-24 w-24 place-items-center rounded-full bg-primary-gradient font-display text-2xl font-bold text-white">
               {initials}

@@ -1,3 +1,4 @@
+import DataError from "../components/DataError";
 import { Link } from "react-router-dom";
 import { FaArrowRight, FaCheck } from "react-icons/fa6";
 import Seo from "../components/Seo";
@@ -65,7 +66,7 @@ function ServicePanel({ service, number, compact = false }) {
 }
 
 export default function Services() {
-  const { data, loading } = useSiteData();
+  const { data, loading, reload } = useSiteData();
   const { openConsult } = useConsult();
   const services = data?.services || [];
   const smallScreen = useMediaQuery("(max-width: 767px)");
@@ -75,7 +76,7 @@ export default function Services() {
       <Seo
         title="Services"
         path="/services"
-        description="Explore Skyntrix's full range of digital services in Madurai: website development, mobile apps, UI/UX design, branding, SEO and digital marketing for businesses across India."
+        description="Website development, mobile app development, SEO and social media marketing services from Skyntrix Technologies in Madurai, for businesses across India."
         breadcrumbs={[
           { name: "Home", url: "/" },
           { name: "Services" }
@@ -138,6 +139,10 @@ export default function Services() {
             <div className="grid gap-5 md:grid-cols-2 lg:gap-6" aria-label="Loading services">
               {[0, 1, 2, 3].map((i) => <div key={i} className="h-80 animate-pulse rounded-lg bg-line/60" />)}
             </div>
+          ) : data?.errors?.services ? (
+            <DataError what="our services" onRetry={reload} />
+          ) : services.length === 0 ? (
+            <p className="py-16 text-center text-muted">Services will be listed here soon.</p>
           ) : smallScreen ? (
             <AutoCarousel label="Our services" items={services} getKey={(s) => s.slug} renderItem={(s, i) => <ServicePanel service={s} number={i + 1} compact />} />
           ) : (

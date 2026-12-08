@@ -1,3 +1,4 @@
+import { enforcePermissions, limitPublishing } from "../middleware/enforcePermissions.middleware.js";
 import { Router } from "express";
 import {
   createPortfolio,
@@ -23,11 +24,11 @@ router.get("/", asyncHandler(fetchPublicPortfolios));
 router.get("/public/:slug", asyncHandler(fetchPortfolioBySlug));
 
 // ADMIN
-router.use("/admin", protect);
+router.use("/admin", protect, enforcePermissions);
 router.get("/admin", asyncHandler(listPortfolios));
 router.get("/admin/:id", idParam, asyncHandler(listPortfolioDetail));
-router.post("/admin", uploadPortfolioFiles, validate(portfolioValidation), asyncHandler(createPortfolio));
-router.put("/admin/:id", uploadPortfolioFiles, asyncHandler(updatePortfolio));
+router.post("/admin", uploadPortfolioFiles, limitPublishing, validate(portfolioValidation), asyncHandler(createPortfolio));
+router.put("/admin/:id", uploadPortfolioFiles, limitPublishing, asyncHandler(updatePortfolio));
 router.put("/admin/:id/status", idParam, requirePermission("publish"), asyncHandler(updatePortfolioStatus));
 router.delete("/admin/:id", requirePermission("delete"), asyncHandler(deletePortfolio));
 

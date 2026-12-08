@@ -54,8 +54,11 @@ export const updatePortfolio = asyncHandler(async (req, res) => {
   if (!existing) throw ApiError.notFound("Portfolio not found");
 
   const body = req.body;
-  if (!body.slug || body.slug !== existing.slug) {
-    body.slug = await generateUniqueSlug(Portfolio, body.title || existing.title, existing._id);
+  // The URL stays fixed on rename; it changes only when a new slug is sent.
+  if (body.slug && body.slug !== existing.slug) {
+    body.slug = await generateUniqueSlug(Portfolio, body.slug, existing._id);
+  } else {
+    delete body.slug;
   }
   body.technologies = arr(body.technologies);
 

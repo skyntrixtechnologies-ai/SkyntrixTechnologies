@@ -1,3 +1,5 @@
+import { APP_FROM, WEBSITE_FROM } from "../config/prices.js";
+
 // Single source of truth for the /pricing page.
 // Prices are display strings exactly as quoted to clients; edit them here only.
 
@@ -6,7 +8,7 @@ const websitePlans = [
     id: "static",
     name: "Static Website",
     tagline: "A clean, professional online presence for local businesses getting started.",
-    price: "₹9,999+",
+    price: `${WEBSITE_FROM}+`,
     pricePrefix: null,
     period: "one-time",
     pages: "Up to 5",
@@ -131,7 +133,7 @@ const websitePlans = [
 ];
 
 const websiteComparison = [
-  { label: "Price", values: ["₹9,999+", "₹12,999+", "₹15,999+", "₹20,999+"] },
+  { label: "Price", values: websitePlans.map((p) => p.price) },
   { label: "Pages", values: ["Up to 5", "Up to 7", "Up to 10", "Based on Requirement"] },
   { label: "Responsive Design", values: [true, true, true, true] },
   { label: "WhatsApp Integration", values: [true, true, true, true] },
@@ -157,7 +159,7 @@ const appPlans = [
     id: "basic-app",
     name: "Basic App",
     tagline: "A simple, polished Android app to put your business in your customers' pockets.",
-    price: "₹15,000",
+    price: APP_FROM,
     pricePrefix: "Starting at",
     period: null,
     pages: "Up to 5",
@@ -258,7 +260,7 @@ const appPlans = [
 ];
 
 const appComparison = [
-  { label: "Price", values: ["₹15,000", "₹25,000", "₹40,000", "₹50,000 – ₹70,000"] },
+  { label: "Price", values: appPlans.map((p) => p.price) },
   { label: "Screens", values: ["Up to 5", "Up to 8", "Up to 12", "Based on Requirement"] },
   { label: "Responsive UI", values: [true, true, true, true] },
   { label: "1 Month Support", values: [true, true, true, true] },

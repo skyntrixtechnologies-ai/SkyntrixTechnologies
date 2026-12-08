@@ -15,7 +15,7 @@ import {
   FaHeart,
   FaUser
 } from "react-icons/fa6";
-import logo from "../assets/logo.png";
+import logo from "../assets/logo-160.png";
 
 // Illustrative mobile-shop storefront, shown inside a phone-shaped device
 // frame for the homepage hero. Built entirely from CSS/markup (no stock

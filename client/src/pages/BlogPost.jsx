@@ -1,3 +1,5 @@
+import { cdnImage } from "../lib/cdnImage";
+import { preload } from "../lib/preload";
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { FaChevronLeft, FaClock, FaXTwitter, FaLinkedinIn, FaFacebookF, FaCalendar, FaArrowRight } from "react-icons/fa6";
@@ -6,7 +8,9 @@ import Reveal from "../components/Reveal";
 import CtaSection from "../components/CtaSection";
 import NotFound from "./NotFound";
 import { SITE } from "../config/site";
-import { services } from "../data/services";
+import { useSiteData } from "../lib/SiteDataContext";
+import { findService } from "../lib/relations";
+import { authors } from "../data/authors";
 import { getBlogBySlug, listBlogPosts } from "../lib/blog-api";
 import { renderArticleBody, blogCover } from "../lib/content";
 
@@ -16,11 +20,21 @@ function relatedScore(candidate, post) {
   return sameCategory + tagOverlap;
 }
 
+// Links to an author page only when that author has a confirmed profile.
+function AuthorTag({ authorId, children }) {
+  const className = "flex items-center gap-3 group";
+  return authors.some((a) => a.id === authorId)
+    ? <Link to={`/authors/${authorId}`} className={className}>{children}</Link>
+    : <div className={className}>{children}</div>;
+}
+
 export default function BlogPost() {
   const { slug } = useParams();
-  const [post, setPost] = useState(null);
+  const initial = preload().article?.slug === slug ? preload().article : null;
+  const [post, setPost] = useState(initial);
+  const { data: siteData } = useSiteData();
   const [related, setRelated] = useState([]);
-  const [status, setStatus] = useState("loading"); // loading | ok | not-found | error
+  const [status, setStatus] = useState(initial ? "ok" : "loading"); // loading | ok | not-found | error
 
   useEffect(() => {
     // Aborts the in-flight request on cleanup (not just a "cancelled" flag) so
@@ -28,8 +42,10 @@ export default function BlogPost() {
     // never lets a stale request reach the server and double-count a view.
     const controller = new AbortController();
 
-    setStatus("loading");
-    setPost(null);
+    if (!initial) {
+      setStatus("loading");
+      setPost(null);
+    }
     setRelated([]);
 
     (async () => {
@@ -90,7 +106,7 @@ export default function BlogPost() {
   const cover = blogCover(post);
 
   const relatedService = post.relatedServices?.[0]
-    ? services.find((s) => s.slug === post.relatedServices[0])
+    ? findService(siteData?.services || [], post.relatedServices[0])
     : null;
 
   const articleSchema = getArticleSchema(post, `/blog/${post.slug}`);
@@ -129,7 +145,7 @@ export default function BlogPost() {
           <Reveal className="mx-auto mt-8 max-w-3xl">
             {cover ? (
               <img
-                src={cover}
+                src={cdnImage(cover, 1536)}
                 alt={post.title}
                 className="h-64 w-full rounded-3xl object-cover md:h-96"
                 loading="eager"
@@ -160,13 +176,13 @@ export default function BlogPost() {
             )}
 
             <Reveal className="mt-10 flex items-center justify-between border-t border-ink/10 pt-6">
-              <Link to={`/authors/${post.authorId || "arjun-skyntrix"}`} className="flex items-center gap-3 group">
+              <AuthorTag authorId={post.authorId}>
                 <span className="grid h-11 w-11 place-items-center rounded-full bg-primary-gradient font-bold text-white">{post.author.split(" ").map((w) => w[0]).join("")}</span>
                 <div>
                   <div className="font-semibold text-ink group-hover:text-primary transition-colors">{post.author}</div>
                   <div className="text-xs text-ink/50">Skyntrix Technologies</div>
                 </div>
-              </Link>
+              </AuthorTag>
               <div className="flex items-center gap-2">
                 <span className="text-sm text-ink/50">Share</span>
                 <a href={`https://twitter.com/intent/tweet?url=${shareUrl}`} target="_blank" rel="noreferrer" aria-label="Share on Twitter" className="grid h-9 w-9 place-items-center rounded-full bg-ink/5 text-ink/70 hover:bg-primary hover:text-white"><FaXTwitter className="h-3.5 w-3.5" /></a>

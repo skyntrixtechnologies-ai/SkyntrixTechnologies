@@ -1,3 +1,4 @@
+import { enforcePermissions } from "../middleware/enforcePermissions.middleware.js";
 import { Router } from "express";
 import {
   createLeadContact,
@@ -36,7 +37,7 @@ import {
 const router = Router();
 
 // All Lead Contact routes are admin-only (JWT protected).
-router.use(protect);
+router.use(protect, enforcePermissions);
 
 // Preview / statistics / history before the :id route
 router.get("/stats", asyncHandler(getLeadContactStats));
@@ -46,7 +47,7 @@ router.post("/preview", validate(sendWhatsAppValidation), asyncHandler(previewWh
 router.post("/send-whatsapp", validate(sendWhatsAppValidation), asyncHandler(sendWhatsApp));
 router.post("/resend/:id", validate(resendWhatsAppValidation), asyncHandler(resendWhatsApp));
 router.post("/bulk-send", validate(bulkSendValidation), asyncHandler(bulkSendWhatsApp));
-router.post("/bulk-delete", validate(bulkDeleteValidation), asyncHandler(bulkDeleteLeadContacts));
+router.post("/bulk-delete", requirePermission("delete"), validate(bulkDeleteValidation), asyncHandler(bulkDeleteLeadContacts));
 router.post("/import", asyncHandler(importLeadContacts));
 router.post("/convert/:leadId", asyncHandler(convertContactLead));
 

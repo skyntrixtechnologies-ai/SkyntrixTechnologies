@@ -1,3 +1,5 @@
+import { APP_FROM, WEBSITE_FROM } from "../config/prices.js";
+
 export const locationPages = [
   {
     slug: "madurai",
@@ -30,13 +32,12 @@ export const locationPages = [
       "Madurai", "Tirunelveli", "Sivakasi", "Dindigul", "Theni",
       "Virudhunagar", "Ramanathapuram", "Tamil Nadu", "South India"
     ],
-    projects: ["tastebuds-restaurant", "brightschool-edu", "scrollmedia-dm"],
     faqs: [
       { q: "Which is the best website development company in Madurai?", a: "Skyntrix Technologies is a leading website development company in Madurai, offering custom websites, e-commerce solutions and web applications built with modern technologies like React, Next.js and Node.js." },
-      { q: "How much does a website cost in Madurai?", a: "Website development costs in Madurai start from ₹9,999 for basic business sites. E-commerce and custom web applications range from ₹24,999 to ₹2,00,000 depending on features and complexity." },
+      { q: "How much does a website cost in Madurai?", a: `Website development costs in Madurai start from ${WEBSITE_FROM} for basic business sites. E-commerce and custom web applications are quoted according to features and complexity.` },
       { q: "Do you provide SEO services in Madurai?", a: "Yes. We provide comprehensive SEO services including technical SEO audits, on-page optimization, local SEO, content strategy and link building for businesses in Madurai and across Tamil Nadu." },
-      { q: "Can you build a mobile app for my Madurai business?", a: "Yes. We develop native and cross-platform mobile apps for iOS and Android. Our mobile app development packages in Madurai start at ₹15,000." },
-      { q: "Do you work with small businesses in Madurai?", a: "Absolutely. We have affordable website packages starting at ₹9,999 specifically designed for small businesses in Madurai who want a professional digital presence." },
+      { q: "Can you build a mobile app for my Madurai business?", a: `Yes. We develop native and cross-platform mobile apps for iOS and Android. Our mobile app development packages in Madurai start at ${APP_FROM}.` },
+      { q: "Do you work with small businesses in Madurai?", a: `Absolutely. We have affordable website packages starting at ${WEBSITE_FROM} specifically designed for small businesses in Madurai who want a professional digital presence.` },
       { q: "How long does it take to build a website?", a: "A standard business website takes 2–4 weeks. E-commerce sites take 6–10 weeks and mobile apps take 8–16 weeks depending on complexity." }
     ],
     meta: {

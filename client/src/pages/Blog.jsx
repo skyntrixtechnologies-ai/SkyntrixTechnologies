@@ -1,3 +1,5 @@
+import { cdnImage } from "../lib/cdnImage";
+import { preload } from "../lib/preload";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { FaMagnifyingGlass, FaArrowRight, FaClock, FaRegNewspaper } from "react-icons/fa6";
@@ -30,7 +32,7 @@ function BlogCard({ b, delay }) {
       <Link to={`/blog/${b.slug}`} className="card group block h-full overflow-hidden hover:-translate-y-1 hover:shadow-soft">
         <div className="relative h-44 overflow-hidden bg-gradient-to-br from-primary to-secondary">
           {cover ? (
-            <img src={cover} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+            <img src={cdnImage(cover, 800)} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
           ) : (
             <FaRegNewspaper aria-hidden="true" className="absolute -bottom-6 -right-6 h-28 w-28 rotate-[-8deg] text-white/15" />
           )}
@@ -66,7 +68,7 @@ function CardSkeleton() {
 }
 
 export default function Blog() {
-  const [posts, setPosts] = useState([]);
+  const [posts, setPosts] = useState(() => preload().articles?.slice(0, 9) || []);
   const [categories, setCategories] = useState(["All"]);
   const [meta, setMeta] = useState(null);
   const [page, setPage] = useState(1);

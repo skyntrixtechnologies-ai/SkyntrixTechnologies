@@ -1,3 +1,4 @@
+import { signUploadUrl } from "../utils/documentAccess.js";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -1040,7 +1041,7 @@ export const buildInvoiceMessage = (invoice, { includePdfLink = false } = {}) =>
     `Due Date: ${invoice.dueDate ? formatDate(invoice.dueDate) : "\u2014"}`,
   ];
   if (includePdfLink && isPubliclyReachableUrl(invoice.pdfUrl)) {
-    lines.push("", `Download PDF: ${invoice.pdfUrl}`);
+    lines.push("", `Download PDF: ${signUploadUrl(invoice.pdfUrl)}`);
   }
   lines.push(
     "",
@@ -1096,7 +1097,7 @@ export const sendInvoiceFollowUp = async (invoice) => {
   const doc = await sendWhatsAppDocument({
     to: digits,
     filePath: invoice.pdfPath || "",
-    link: isPubliclyReachableUrl(invoice.pdfUrl) ? invoice.pdfUrl : "",
+    link: isPubliclyReachableUrl(invoice.pdfUrl) ? signUploadUrl(invoice.pdfUrl) : "",
     caption: buildInvoiceDocumentCaption(invoice),
     filename: `Invoice - ${invoice.invoiceNumber}.pdf`,
   });

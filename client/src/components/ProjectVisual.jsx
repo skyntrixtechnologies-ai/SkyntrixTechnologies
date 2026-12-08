@@ -1,5 +1,6 @@
 import { cn } from "../lib/utils";
 import { Icon } from "./icons";
+import { cdnImage } from "../lib/cdnImage";
 
 function titleCase(str) {
   return str ? str.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "";
@@ -30,7 +31,7 @@ export default function ProjectVisual({ image, label, className }) {
   if (image && isImagePath(image)) {
     return (
       <div className={cn("relative overflow-hidden bg-gradient-to-br from-primary to-secondary", className)}>
-        <img src={image} alt={label || ""} className="h-full w-full object-cover" />
+        <img src={cdnImage(image, 1280)} alt={label || ""} loading="lazy" decoding="async" className="h-full w-full object-cover" />
       </div>
     );
   }

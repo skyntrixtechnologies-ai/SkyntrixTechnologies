@@ -1,3 +1,4 @@
+import { enforcePermissions } from "../middleware/enforcePermissions.middleware.js";
 import { Router } from "express";
 import {
   createQuotation,
@@ -31,7 +32,7 @@ import {
 const router = Router();
 
 // All quotation routes are admin-only (JWT protected).
-router.use(protect);
+router.use(protect, enforcePermissions);
 
 // Static / action routes before the :id routes
 router.get("/stats", asyncHandler(getQuotationStats));

@@ -1,3 +1,5 @@
+import { WEBSITE_FROM } from "../config/prices.js";
+
 export const industryPages = [
   {
     slug: "education",
@@ -22,7 +24,6 @@ export const industryPages = [
       "Centralized dashboards for administrators"
     ],
     services: ["website-development", "mobile-app-development", "ui-ux-design"],
-    projects: ["brightschool-edu"],
     features: [
       "Student enrollment and management",
       "Attendance tracking with notifications",
@@ -63,7 +64,6 @@ export const industryPages = [
       "Product recommendation engines"
     ],
     services: ["website-development", "ui-ux-design", "seo"],
-    projects: ["zeva-fashion"],
     features: [
       "Product catalog with search and filtering",
       "Shopping cart and wishlist functionality",
@@ -76,7 +76,7 @@ export const industryPages = [
     ],
     technologies: ["React", "Next.js", "Node.js", "MongoDB", "Razorpay", "AWS"],
     faqs: [
-      { q: "How much does an e-commerce website cost in India?", a: "E-commerce websites start from ₹24,999 for basic setups. Custom platforms with advanced features typically range from ₹50,000 to ₹2,00,000 depending on scope." },
+      { q: "How much does an e-commerce website cost in India?", a: `E-commerce stores are quoted on scope; our website packages start at ${WEBSITE_FROM}. Custom platforms with advanced features typically range from ₹50,000 to ₹2,00,000 depending on scope.` },
       { q: "How long does it take to build an online store?", a: "A standard e-commerce site takes 6–10 weeks. Complex platforms with custom features take 10–16 weeks." },
       { q: "Do you integrate payment gateways?", a: "Yes. We integrate Razorpay, Stripe, UPI and other popular Indian payment gateways with secure checkout." }
     ]
@@ -104,7 +104,6 @@ export const industryPages = [
       "Loyalty and CRM systems"
     ],
     services: ["website-development", "ui-ux-design", "seo", "social-media-marketing"],
-    projects: ["tastebuds-restaurant"],
     features: [
       "Online menu with photos and pricing",
       "Table reservation system",
@@ -119,7 +118,7 @@ export const industryPages = [
     faqs: [
       { q: "Can you build an online ordering system for my restaurant?", a: "Yes. We build custom online ordering systems with delivery tracking, payment integration and real-time order management." },
       { q: "How can I improve my restaurant's Google ranking?", a: "We optimize your Google Business Profile, build local citations, create location-specific content and implement on-page SEO to help you rank higher for local restaurant searches." },
-      { q: "How much does a restaurant website cost?", a: "Restaurant websites start from ₹24,999. With online ordering and reservation features, costs range from ₹40,000 to ₹1,50,000." }
+      { q: "How much does a restaurant website cost?", a: `Restaurant websites start from ${WEBSITE_FROM}. With online ordering and reservation features, costs range from ₹40,000 to ₹1,50,000.` }
     ]
   },
   {
@@ -145,7 +144,6 @@ export const industryPages = [
       "Mobile-first design for property browsing"
     ],
     services: ["website-development", "mobile-app-development", "ui-ux-design", "seo"],
-    projects: ["estatehub-realestate"],
     features: [
       "Property listing management",
       "Advanced search with location, price, type filters",
@@ -178,7 +176,7 @@ export const industryPages = [
       "No time to manage digital presence while running the business"
     ],
     solutions: [
-      "Affordable, professional website packages starting at ₹9,999",
+      `Affordable, professional website packages starting at ${WEBSITE_FROM}`,
       "SEO-optimized websites that rank in local search",
       "Social media setup and management",
       "Google Business Profile optimization",
@@ -186,7 +184,6 @@ export const industryPages = [
       "Transparent pricing with no hidden costs"
     ],
     services: ["website-development", "ui-ux-design", "seo", "branding"],
-    projects: [],
     features: [
       "Professional, mobile-responsive website",
       "SEO-optimized for local search",
@@ -199,7 +196,7 @@ export const industryPages = [
     ],
     technologies: ["React", "Next.js", "Tailwind CSS", "Node.js"],
     faqs: [
-      { q: "How much does a small business website cost?", a: "Our basic business website package starts at ₹9,999. This includes a professional, mobile-responsive site with SEO optimization and contact integration." },
+      { q: "How much does a small business website cost?", a: `Our basic business website package starts at ${WEBSITE_FROM}. This includes a professional, mobile-responsive site with SEO optimization and contact integration.` },
       { q: "How long does it take to build a small business website?", a: "Most small business websites are completed within 2–4 weeks from kickoff to launch." },
       { q: "Do you provide ongoing support after launch?", a: "Yes. We offer flexible maintenance and support plans starting at ₹2,499/month to keep your site updated, secure and performing well." }
     ]

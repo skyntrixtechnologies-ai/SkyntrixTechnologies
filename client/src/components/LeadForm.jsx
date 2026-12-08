@@ -15,7 +15,7 @@ const budgetOptions = [
 ];
 
 // `defaults` prefills the form (e.g. a plan chosen on /pricing): { service, message }.
-export default function LeadForm({ compact = false, dark = false, defaultService = "", defaults = {} }) {
+export default function LeadForm({ compact = false, defaultService = "", defaults = {} }) {
   const initialService = defaults.service || defaultService;
   const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm({
     defaultValues: { service: initialService, message: defaults.message || "" }
@@ -53,21 +53,21 @@ export default function LeadForm({ compact = false, dark = false, defaultService
   return (
     <form onSubmit={handleSubmit(onSubmit)} className={compact ? "space-y-4" : "grid gap-4 sm:grid-cols-2"}>
       <div className={compact ? "" : "sm:col-span-1"}>
-        <input {...register("name", { required: "Name is required" })} placeholder="Full Name*" className={inputCls} />
+        <input {...register("name", { required: "Name is required" })} placeholder="Full Name*" aria-label="Full name" autoComplete="name" maxLength={100} className={inputCls} />
         {errors.name && <p className="mt-1 text-xs text-red-500">{errors.name.message}</p>}
       </div>
       <div>
-        <input {...register("email", { required: "Email is required", pattern: /^\S+@\S+\.\S+$/ })} placeholder="Work Email*" className={inputCls} />
+        <input {...register("email", { required: "Email is required", pattern: /^\S+@\S+\.\S+$/ })} placeholder="Work Email*" aria-label="Email" autoComplete="email" className={inputCls} />
         {errors.email && <p className="mt-1 text-xs text-red-500">Enter a valid email</p>}
       </div>
       <div>
-        <input {...register("phone")} placeholder="Phone / WhatsApp" className={inputCls} />
+        <input {...register("phone")} placeholder="Phone / WhatsApp" aria-label="Phone or WhatsApp" autoComplete="tel" maxLength={30} className={inputCls} />
       </div>
       <div>
-        <input {...register("company")} placeholder="Company" className={inputCls} />
+        <input {...register("company")} placeholder="Company" aria-label="Company" autoComplete="organization" maxLength={150} className={inputCls} />
       </div>
       <div>
-        <select {...register("service", { required: defaultService ? false : "Select a service" })} className={inputCls}>
+        <select aria-label="Service needed" {...register("service", { required: defaultService ? false : "Select a service" })} className={inputCls}>
           <option value="">What do you need?</option>
           <option>Website Development</option>
           <option>Mobile App Development</option>
@@ -82,7 +82,7 @@ export default function LeadForm({ compact = false, dark = false, defaultService
         {errors.service && <p className="mt-1 text-xs text-red-500">Select a service</p>}
       </div>
       <div>
-        <select {...register("budget")} defaultValue="" className={inputCls}>
+        <select aria-label="Estimated budget" {...register("budget")} defaultValue="" className={inputCls}>
           <option value="">Estimated budget</option>
           {budgetOptions.map((b) => (
             <option key={b} value={b}>{b}</option>
@@ -90,7 +90,7 @@ export default function LeadForm({ compact = false, dark = false, defaultService
         </select>
       </div>
       <div className={compact ? "" : "sm:col-span-2"}>
-        <textarea {...register("message")} rows={compact ? 3 : 4} placeholder="Tell us about your project" className={inputCls} />
+        <textarea {...register("message")} rows={compact ? 3 : 4} placeholder="Tell us about your project" aria-label="Project details" maxLength={3000} className={inputCls} />
       </div>
       <div className={compact ? "" : "sm:col-span-2"}>
         <button type="submit" disabled={isSubmitting} className="btn-primary w-full">

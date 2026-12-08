@@ -8,7 +8,7 @@ import Coverflow from "../components/ui/coverflow";
 import Reveal from "../components/Reveal";
 import { useConsult } from "../components/ConsultModal";
 import { useSiteData } from "../lib/SiteDataContext";
-import { services as staticServices } from "../data/services";
+import DataError from "../components/DataError";
 
 const AUTOPLAY_INTERVAL_MS = 3200;
 
@@ -111,10 +111,9 @@ function ServiceCarousel({ services }) {
 }
 
 export default function ServicesOverview() {
-  const { data } = useSiteData();
+  const { data, loading, reload } = useSiteData();
   const { openConsult } = useConsult();
-  // Static services share slugs with the CMS, so they are a safe placeholder while the API responds.
-  const services = (data?.services || staticServices).filter((s) => s.slug !== "ui-ux-design").slice(0, 8);
+  const services = (data?.services || []).filter((s) => s.slug !== "ui-ux-design").slice(0, 8);
 
   return (
     <section className="section-pad bg-white">
@@ -124,6 +123,9 @@ export default function ServicesOverview() {
           title="Digital Solutions Built Around Your Business."
           subtitle="From your first online presence to complex business applications, we help turn ideas into practical digital products."
         />
+
+        {loading && !services.length && <div className="h-64 animate-pulse rounded-3xl bg-lavender" aria-label="Loading services" />}
+        {data?.errors?.services && <DataError what="our services" onRetry={reload} />}
 
         {/* Mobile: the same cards in a swipeable 3D coverflow. No autoplay, and
             vertical swipes still scroll the page. */}

@@ -32,8 +32,11 @@ export const updateService = asyncHandler(async (req, res) => {
   if (!existing) throw ApiError.notFound("Service not found");
 
   const body = req.body;
-  if (!body.slug || body.slug !== existing.slug) {
-    body.slug = await generateUniqueSlug(Service, body.title || existing.title, existing._id);
+  // The URL stays fixed on rename; it changes only when a new slug is sent.
+  if (body.slug && body.slug !== existing.slug) {
+    body.slug = await generateUniqueSlug(Service, body.slug, existing._id);
+  } else {
+    delete body.slug;
   }
 
   if (req.file) {

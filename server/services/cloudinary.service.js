@@ -32,8 +32,8 @@ const uploadToLocal = (filePath, resourceType) => {
   };
 };
 
-const destroyFromCloudinary = (publicId) =>
-  cloudinary.uploader.destroy(publicId);
+const destroyFromCloudinary = (publicId, options) =>
+  cloudinary.uploader.destroy(publicId, options);
 
 /**
  * Upload a file (image or pdf) via Cloudinary, or fall back to local storage.

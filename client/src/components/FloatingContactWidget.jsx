@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { FaWhatsapp, FaComments } from "react-icons/fa6";
 import { Link } from "react-router-dom";
-import { SITE, whatsAppLink } from "../config/site";
+import { whatsAppLink, telLink } from "../config/site";
 
 export default function FloatingContactWidget() {
   const [open, setOpen] = useState(false);
@@ -11,6 +11,13 @@ export default function FloatingContactWidget() {
     const t = setTimeout(() => setShow(true), 1600);
     return () => clearTimeout(t);
   }, []);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
 
   if (!show) return null;
 
@@ -27,7 +34,7 @@ export default function FloatingContactWidget() {
             <span className="grid h-10 w-10 place-items-center rounded-full bg-green-500 text-white"><FaWhatsapp /></span>
             <span className="text-sm font-medium">WhatsApp Us</span>
           </a>
-          <a href={`tel:${SITE.phone.replace(/[^0-9]/g, "")}`} className="flex items-center gap-3 rounded-xl p-2.5 transition-colors hover:bg-primary/5">
+          <a href={telLink()} className="flex items-center gap-3 rounded-xl p-2.5 transition-colors hover:bg-primary/5">
             <span className="grid h-10 w-10 place-items-center rounded-full bg-primary-gradient text-white"><FaComments /></span>
             <span className="text-sm font-medium">Book a Call</span>
           </a>
@@ -40,6 +47,7 @@ export default function FloatingContactWidget() {
       <button
         onClick={() => setOpen(!open)}
         aria-label="Contact options"
+        aria-expanded={open}
         className="group grid h-14 w-14 place-items-center rounded-full bg-primary-gradient text-white shadow-soft transition-transform hover:scale-105"
       >
         {open ? (

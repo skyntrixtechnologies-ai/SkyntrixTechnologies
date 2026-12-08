@@ -1,3 +1,4 @@
+import { enforcePermissions } from "../middleware/enforcePermissions.middleware.js";
 import { Router } from "express";
 import {
   createRequirement,
@@ -25,7 +26,7 @@ import {
 const router = Router();
 
 // All requirement routes are admin-only (JWT protected).
-router.use(protect);
+router.use(protect, enforcePermissions);
 
 // Static / action routes before the :id routes
 router.get("/ready", asyncHandler(listReadyRequirements));

@@ -17,3 +17,10 @@ coverage
 tests/e2e/.output
 playwright-report
 test-results
+
+# Client documents and uploads: never commit
+server/uploads/
+server/migration-reports/
+server/_tmp*
+server/*.tmp.js
+build-ssr

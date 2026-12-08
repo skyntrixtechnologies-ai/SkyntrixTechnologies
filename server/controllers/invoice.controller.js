@@ -1,3 +1,4 @@
+import { createShareToken, signUploadUrl, verifyShareToken } from "../utils/documentAccess.js";
 import fs from "fs";
 import mongoose from "mongoose";
 import Invoice from "../models/Invoice.model.js";
@@ -569,7 +570,7 @@ export const getInvoice = asyncHandler(async (req, res) => {
     logger.warn(`[Invoice] could not refresh PDF for ${doc.invoiceNumber}: ${err.message}`);
   }
 
-  return ApiResponse.ok(res, "Invoice fetched", doc.toObject());
+  return ApiResponse.ok(res, "Invoice fetched", { ...doc.toObject(), shareToken: createShareToken(String(doc._id)) });
 });
 
 /**
@@ -580,6 +581,7 @@ export const getInvoice = asyncHandler(async (req, res) => {
  */
 export const getPublicInvoice = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) throw ApiError.badRequest("Invalid invoice link");
+  if (!verifyShareToken(req.params.id, req.query.t)) throw ApiError.notFound("Invoice not found");
   const invoice = await Invoice.findById(req.params.id).lean();
   if (!invoice || invoice.status === "cancelled") throw ApiError.notFound("Invoice not found");
 
@@ -587,6 +589,8 @@ export const getPublicInvoice = asyncHandler(async (req, res) => {
   PUBLIC_INVOICE_KEYS.forEach((key) => {
     if (invoice[key] !== undefined) out[key] = invoice[key];
   });
+  out.pdfUrl = signUploadUrl(out.pdfUrl, 3600);
+  res.setHeader("Cache-Control", "private, no-store");
   return ApiResponse.ok(res, "Invoice fetched", out);
 });
 

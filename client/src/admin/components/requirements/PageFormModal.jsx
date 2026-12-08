@@ -35,16 +35,6 @@ function ChipToggle({ value, label, active, onToggle }) {
   );
 }
 
-function ChipGroup({ options, values, onToggle }) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      {options.map((o) => (
-        <ChipToggle key={o} value={o} label={o} active={values.includes(o)} onToggle={onToggle} />
-      ))}
-    </div>
-  );
-}
-
 function Card({ title, hint, children }) {
   return (
     <div className="rounded-2xl border border-base bg-white p-4">
@@ -115,7 +105,7 @@ export default function PageFormModal({ open, onClose, page, onSave }) {
     if (!draft.pageType) errs.pageType = "Page type is required";
     if (!draft.priority) errs.priority = "Priority is required";
     if (!draft.status) errs.status = "Status is required";
-    if (draft.slug && !/^\/?[a-z0-9][a-z0-9\-_\/]*$/.test(draft.slug)) errs.slug = "Slug can only contain letters, numbers, - and _";
+    if (draft.slug && !/^\/?[a-z0-9][a-z0-9\-_/]*$/.test(draft.slug)) errs.slug = "Slug can only contain letters, numbers, - and _";
     setErrors(errs);
     if (Object.keys(errs).length) return;
     onSave({

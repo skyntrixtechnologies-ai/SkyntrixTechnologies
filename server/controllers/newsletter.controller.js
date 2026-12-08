@@ -2,7 +2,11 @@ import Newsletter from "../models/Newsletter.model.js";
 import asyncHandler from "../utils/asyncHandler.js";
 import ApiResponse from "../utils/response.js";
 import ApiError from "../utils/ApiError.js";
-import { sendNewsletterWelcome } from "../services/mailer.service.js";
+import { sendNewsletterWelcome, sendUnsubscribeLink } from "../services/mailer.service.js";
+import { createUnsubscribeToken, readUnsubscribeToken } from "../utils/unsubscribeToken.js";
+import { env } from "../config/env.js";
+
+const unsubscribeUrl = (email) => `${env.appUrl}/unsubscribe?t=${createUnsubscribeToken(email)}`;
 
 // PUBLIC - subscribe (no duplicate)
 export const subscribe = asyncHandler(async (req, res) => {
@@ -21,8 +25,28 @@ export const subscribe = asyncHandler(async (req, res) => {
 
   sub = await Newsletter.create({ email });
   // best-effort welcome email
-  sendNewsletterWelcome(email).catch(() => {});
+  sendNewsletterWelcome(email, unsubscribeUrl(email)).catch(() => {});
   return ApiResponse.created(res, "Subscribed successfully!", sub);
+});
+
+// PUBLIC - unsubscribe with the signed token from an email
+export const unsubscribe = asyncHandler(async (req, res) => {
+  const email = readUnsubscribeToken(req.body?.token);
+  if (!email) throw ApiError.badRequest("This unsubscribe link is not valid.");
+  await Newsletter.updateOne({ email }, { isActive: false });
+  return ApiResponse.ok(res, "You have been unsubscribed.");
+});
+
+// PUBLIC - email a link to people who no longer have one. Same reply either way.
+export const requestUnsubscribe = asyncHandler(async (req, res) => {
+  const email = String(req.body.email).toLowerCase().trim();
+  const sub = await Newsletter.findOne({ email });
+  if (sub?.isActive) {
+    Promise.resolve()
+      .then(() => sendUnsubscribeLink(email, unsubscribeUrl(email)))
+      .catch(() => {});
+  }
+  return ApiResponse.ok(res, "If that address is subscribed, we have emailed an unsubscribe link.");
 });
 
 // ADMIN - list with search/pagination

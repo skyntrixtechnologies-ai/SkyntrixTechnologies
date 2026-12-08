@@ -5,7 +5,7 @@ import Reveal from "../components/Reveal";
 import CtaSection from "../components/CtaSection";
 import { SITE } from "../config/site";
 
-const sections = [
+const sections = () => [
   {
     title: "Acceptance of Terms",
     content: `By accessing and using the Skyntrix Technologies website and services, you accept and agree to be bound by these Terms and Conditions. If you do not agree to these terms, please do not use our website or services.`
@@ -103,7 +103,7 @@ export default function TermsConditions() {
               Please read them carefully before engaging our services or using our website.
             </p>
 
-            {sections.map((section, i) => (
+            {sections().map((section, i) => (
               <div key={i} className="mb-10">
                 <h2 className="heading-md text-ink">{section.title}</h2>
                 <div className="mt-4 space-y-3 text-ink/70 leading-relaxed">

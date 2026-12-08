@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { API_URL, SITE } from "../config/site";
 import { cn } from "../lib/utils";
-import logo from "../assets/logo.png";
+import logo from "../assets/logo-160.png";
 
 const API = (API_URL || "/api").replace(/\/$/, "");
 
@@ -48,6 +48,8 @@ function InvoiceSkeleton() {
 
 export default function InvoiceView() {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const token = searchParams.get("t") || "";
   const [invoice, setInvoice] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -58,7 +60,7 @@ export default function InvoiceView() {
       setLoading(true);
       setError("");
       try {
-        const res = await fetch(`${API}/invoices/share/${id}`);
+        const res = await fetch(`${API}/invoices/share/${id}?t=${encodeURIComponent(token)}`);
         const body = await res.json().catch(() => null);
         if (!res.ok) throw new Error(body?.message || "Invoice not found");
         if (!cancelled) setInvoice(body?.data || null);
@@ -69,7 +71,7 @@ export default function InvoiceView() {
       }
     })();
     return () => { cancelled = true; };
-  }, [id]);
+  }, [id, token]);
 
   if (loading) return <InvoiceSkeleton />;
 

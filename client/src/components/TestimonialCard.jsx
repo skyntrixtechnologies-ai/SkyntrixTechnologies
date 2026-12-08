@@ -1,3 +1,4 @@
+import { cdnImage } from "../lib/cdnImage";
 import { FaStar, FaQuoteLeft } from "react-icons/fa6";
 
 export default function TestimonialCard({ t }) {
@@ -13,7 +14,7 @@ export default function TestimonialCard({ t }) {
       <blockquote className="flex-1 leading-relaxed text-ink/80">"{t.quote}"</blockquote>
       <figcaption className="mt-6 flex items-center gap-3 border-t border-line pt-5">
         {t.image ? (
-          <img src={t.image} alt="" width="44" height="44" loading="lazy" className="h-11 w-11 rounded-full object-cover" />
+          <img src={cdnImage(t.image, 96)} alt="" width="44" height="44" loading="lazy" className="h-11 w-11 rounded-full object-cover" />
         ) : (
           <span className="grid h-11 w-11 place-items-center rounded-full bg-primary-gradient font-bold text-white" aria-hidden="true">
             {t.avatar}

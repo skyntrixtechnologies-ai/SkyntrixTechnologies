@@ -5,7 +5,7 @@ import Reveal from "../components/Reveal";
 import CtaSection from "../components/CtaSection";
 import { SITE } from "../config/site";
 
-const sections = [
+const sections = () => [
   {
     title: "Information We Collect",
     content: `We collect information you provide directly to us, including:\n\n- Name, email address, phone number and company details when you fill out contact forms, request a quote or subscribe to our newsletter.\n- Project details, requirements and feedback when you engage our services.\n- Payment information when you purchase our services.\n- Communication records when you contact us via email, phone or WhatsApp.\n\nWe also automatically collect certain information when you visit our website:\n\n- IP address, browser type, operating system\n- Pages visited, time spent on pages, navigation paths\n- Referring website or source\n- Device information and screen resolution`
@@ -24,7 +24,7 @@ const sections = [
   },
   {
     title: "Cookies and Tracking",
-    content: `Our website uses cookies and similar technologies:\n\n- Essential cookies for website functionality\n- Analytics cookies (Google Analytics) to understand how visitors use our site\n- Marketing cookies for retargeting and advertising\n\nYou can control cookies through your browser settings. Disabling certain cookies may affect website functionality.`
+    content: `Our website uses cookies and similar technologies:\n\n- Essential browser storage for website functionality\n- Analytics cookies (Google Analytics) to understand how visitors use our site, only after you accept them\n\nYou can change your choice at any time using Cookie settings at the bottom of the page, or through your browser settings.`
   },
   {
     title: "Your Rights",
@@ -80,7 +80,7 @@ export default function PrivacyPolicy() {
               when you visit our website at {SITE.url} and use our services.
             </p>
 
-            {sections.map((section, i) => (
+            {sections().map((section, i) => (
               <div key={i} className="mb-10">
                 <h2 className="heading-md text-ink">{section.title}</h2>
                 <div className="mt-4 space-y-3 text-ink/70 leading-relaxed">

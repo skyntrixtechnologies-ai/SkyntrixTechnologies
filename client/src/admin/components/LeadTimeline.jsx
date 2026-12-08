@@ -1,7 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { FaArrowRight, FaEdit, FaTrash } from "react-icons/fa";
 import { Badge } from "./Ui";
-import { cn } from "../../lib/utils";
 
 const timeAgo = (date) => {
   const diff = Date.now() - new Date(date).getTime();

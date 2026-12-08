@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { FaPlus, FaPen, FaTrash, FaSearch } from "react-icons/fa";
 import { adminGet, adminPost, adminPut, adminDelete } from "../api";
 import { useToast } from "../Toast";
+import { useFilePreview } from "../useFilePreview";
 import { Badge, Button, EmptyState, Field, Input, Loading, Modal, PageHeader, Select, Switch, Textarea } from "./Ui";
 
 const toFormValues = (fields, row) => {
@@ -10,6 +11,7 @@ const toFormValues = (fields, row) => {
     const v = row?.[f.name];
     if (f.type === "tags") values[f.name] = Array.isArray(v) ? v.join(", ") : "";
     else if (f.type === "switch") values[f.name] = !!v;
+    else if (f.name === "status") values[f.name] = v || "draft";
     else values[f.name] = v ?? "";
   }
   return values;
@@ -81,6 +83,7 @@ export default function CrudPage({ config }) {
         continue;
       }
       if (typeof v === "boolean") { fd.append(f.name, v ? "true" : "false"); continue; }
+      if (v === "" && (f.type === "number" || f.type === "select")) continue;
       fd.append(f.name, v);
     }
     if (file) fd.append(imageField, file);
@@ -133,7 +136,8 @@ export default function CrudPage({ config }) {
   };
 
   const tableCols = columns || [{ key: "title", label: singular }, { key: statusKey, label: "Status" }];
-  const imgUrl = imagePreviewKey ? form[imagePreviewKey] : null;
+  const editingRow = rows.find((r) => r._id === editingId);
+  const imgUrl = useFilePreview(file) || (imagePreviewKey ? editingRow?.[imagePreviewKey] : null);
 
   return (
     <div>
@@ -247,7 +251,7 @@ export default function CrudPage({ config }) {
                 </Field>
               ) : f.type === "select" ? (
                 <Field label={f.label} required={f.required}>
-                  <Select value={form[f.name] || ""} options={f.options || []} onChange={(e) => setField(f.name, e.target.value)} placeholder={f.placeholder} />
+                  <Select value={form[f.name] || ""} options={f.options || []} onChange={(e) => setField(f.name, e.target.value)} placeholder={f.name === "status" ? false : f.placeholder} />
                 </Field>
               ) : f.type === "switch" ? (
                 <div className="mt-6">

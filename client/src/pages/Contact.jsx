@@ -1,13 +1,13 @@
 import { FaEnvelope, FaPhone, FaLocationDot, FaClock } from "react-icons/fa6";
-import { SITE } from "../config/site";
+import { SITE, telLink } from "../config/site";
 import Seo from "../components/Seo";
 import PageHero from "../components/PageHero";
 import LeadForm from "../components/LeadForm";
 import Reveal from "../components/Reveal";
 
-const contactItems = [
+const contactItems = () => [
   { icon: FaEnvelope, label: "Email", value: SITE.email, href: `mailto:${SITE.email}` },
-  { icon: FaPhone, label: "Phone", value: SITE.phone, href: `tel:${SITE.phone.replace(/\s/g, "")}` },
+  { icon: FaPhone, label: "Phone", value: SITE.phone, href: telLink() },
   { icon: FaLocationDot, label: "Address", value: SITE.address.full },
   { icon: FaClock, label: "Hours", value: SITE.hours },
 ];
@@ -39,7 +39,7 @@ export default function Contact() {
               <h2 className="font-display text-3xl font-bold text-ink">Get in Touch</h2>
               <p className="text-ink/60">Have a project in mind or a question? Drop us a line — our team typically responds within one business day.</p>
               <div className="space-y-4">
-                {contactItems.map((item) => {
+                {contactItems().map((item) => {
                   const Icon = item.icon;
                   const content = (
                     <div className="flex items-start gap-4">
