@@ -17,9 +17,9 @@ export default function Home() {
   return (
     <>
       <Seo
-        title="Website, App & Software Development Company in Madurai"
+        fullTitle="Skyntrix Technologies | Web Development & Digital Solutions"
         path="/"
-        description="Skyntrix Technologies designs and develops modern websites, mobile apps and custom business software for companies in Madurai and across India. Start your project with a free consultation."
+        description="Skyntrix Technologies designs and develops modern websites, mobile apps and custom business software for businesses in Madurai and across India."
         faqs={faqsGeneral}
         keywords={[
           "Website Development Company in Madurai",

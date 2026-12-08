@@ -5,7 +5,7 @@ const organizationSchema = {
   "@context": "https://schema.org",
   "@type": ["Organization", "LocalBusiness"],
   name: SITE.name,
-  url: SITE.url,
+  url: `${SITE.url}/`,
   logo: `${SITE.url}/logo.png`,
   image: `${SITE.url}/logo.png`,
   slogan: SITE.tagline,
@@ -35,7 +35,7 @@ const organizationSchema = {
     { "@type": "State", name: "Tamil Nadu" },
     { "@type": "Country", name: "India" }
   ],
-  serviceType: [
+  knowsAbout: [
     "Website Development",
     "Mobile App Development",
     "UI/UX Design",
@@ -60,27 +60,8 @@ const organizationSchema = {
   }
 };
 
-const websiteSchema = {
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  name: SITE.name,
-  url: SITE.url,
-  description: SITE.description,
-  inLanguage: "en-IN",
-  publisher: {
-    "@type": "Organization",
-    name: SITE.name,
-    url: SITE.url,
-    logo: `${SITE.url}/logo.png`
-  }
-};
-
 export function getOrganizationSchema() {
   return organizationSchema;
-}
-
-export function getWebsiteSchema() {
-  return websiteSchema;
 }
 
 export function getBreadcrumbSchema(items) {
@@ -176,6 +157,7 @@ export function getFAQSchema(items) {
 
 export default function Seo({
   title,
+  fullTitle, // used as is, without the company name suffix
   description,
   path = "/",
   image,
@@ -191,13 +173,12 @@ export default function Seo({
   const fullDesc = description || SITE.description;
   const ogImage = image || SITE.ogImage;
   const ogImageUrl = ogImage.startsWith("http") ? ogImage : `${SITE.url}${ogImage}`;
-  const titleTemplate = title ? `${title} | ${SITE.name}` : `${SITE.name} | ${SITE.tagline}`;
-  const ogTitle = title || SITE.name;
+  const titleTemplate = fullTitle ? fullTitle : title ? `${title} | ${SITE.name}` : `${SITE.name} | ${SITE.tagline}`;
+  const ogTitle = fullTitle || title || SITE.name;
   const pageKeywords = keywords || [...SITE.keywords.primary.slice(0, 5), ...SITE.keywords.secondary.slice(0, 3)];
 
   const schemas = [
     organizationSchema,
-    websiteSchema,
     ...(breadcrumbs ? [getBreadcrumbSchema(breadcrumbs)] : []),
     ...(faqs ? [getFAQSchema(faqs)] : []),
     ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [])
