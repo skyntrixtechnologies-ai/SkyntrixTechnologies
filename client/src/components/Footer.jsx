@@ -19,6 +19,7 @@ import { SITE, whatsAppLink, telLink } from "../config/site";
 import { OPEN_CONSENT_EVENT } from "../lib/analytics";
 import { useSiteData } from "../lib/SiteDataContext";
 import { NAV_LINKS } from "../config/navigation";
+import { ChristmasFooterGreeting } from "./christmas";
 
 const industriesList = [
   { label: "Education", to: "/industries/education" },
@@ -174,6 +175,7 @@ export default function Footer() {
           </div>
         </div>
 
+        <ChristmasFooterGreeting />
         <div className="flex flex-col items-center justify-between gap-3 border-t border-white/10 py-5 text-center text-xs text-white/45 sm:flex-row sm:text-left">
           <p>© {new Date().getFullYear()} {SITE.name}. All rights reserved.</p>
           <div className="flex gap-5">

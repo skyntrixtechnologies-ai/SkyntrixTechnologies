@@ -1,5 +1,6 @@
 import Seo from "../components/Seo";
 import Hero from "../sections/Hero";
+import { ChristmasCountdownSection } from "../components/christmas";
 import TechTrustStrip from "../sections/TechTrustStrip";
 import ServicesOverview from "../sections/ServicesOverview";
 import FeaturedProjects from "../sections/FeaturedProjects";
@@ -34,6 +35,7 @@ export default function Home() {
         ]}
       />
       <Hero />
+      <ChristmasCountdownSection />
       <TechTrustStrip />
       <ServicesOverview />
       <FeaturedProjects />
