@@ -55,7 +55,7 @@
 
 ## Next Move
 1. **DONE — End-to-end runtime smoke test passed** (ran against the live MongoDB + the nodemon dev server on :5001):
-   - Login `/api/auth/login` → accessToken OK (seeded super-admin `admin@skyntrix.com` / `Admin@12345`; DB did not have an admin before — change this password).
+   - Login `/api/auth/login` → accessToken OK (seeded super-admin `admin@skyntrix.com` / (redacted); DB did not have an admin before — change this password).
    - `POST /api/quotations/send` (2 line items, total 60,000) → status `fallback`, generated `SKT-2026-0001.pdf` at `/uploads/quotes/`, correct `wa.me` URL with message + PDF link (fallback expected: `.env` has no WhatsApp Cloud creds and URL is localhost).
    - List/stats/detail/logs all correct; send log recorded `{method:"web", status:"fallback"}`.
    - `POST /:id/resend` → second log with `isRetry:true` (2 logs total).
@@ -64,7 +64,7 @@
    - All temp smoke scripts/files deleted. The user's nodemon dev server was left running (it auto-reloads, so it already picked up the duplicate-index fix).
 2. Remaining optional hardening, no code changes required:
    - Provide real WhatsApp Cloud API credentials (`WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`) + a publicly reachable `UPLOADS_URL` (https) so sends go `success` via Graph API instead of `fallback`.
-   - Change the seeded admin password from the default `Admin@12345`.
+   - Change the seeded admin password from the default (redacted).
 
 ## Relevant Files
 - `server/services/quotation.service.js` — core PDF + WhatsApp send; PDF generation verified working.
