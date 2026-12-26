@@ -45,7 +45,6 @@ export default function SplashScreen({ onComplete }) {
   return (
     <div
       aria-hidden="true"
-      data-splash
       className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden bg-white transition-all duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
         fadeOut ? "pointer-events-none scale-[1.04] opacity-0 blur-[6px]" : "opacity-100"
       }`}

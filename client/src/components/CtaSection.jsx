@@ -2,7 +2,6 @@ import { FaArrowRight, FaWhatsapp, FaPhone } from "react-icons/fa6";
 import { useConsult } from "./ConsultModal";
 import { SITE, whatsAppLink, telLink } from "../config/site";
 import Reveal from "./Reveal";
-import { ChristmasBanner } from "./christmas";
 
 export default function CtaSection({
   title = "Ready to Build Something Great?",
@@ -12,7 +11,6 @@ export default function CtaSection({
   return (
     <section className="section-pad">
       <Reveal className="container-x">
-        <ChristmasBanner />
         <div className="relative overflow-hidden rounded-[2rem] border border-primary/10 bg-lavender px-6 py-14 text-center sm:px-10 md:py-20">
           <div className="pointer-events-none absolute inset-0" aria-hidden="true">
             <div className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-primary/20 blur-[100px]" />

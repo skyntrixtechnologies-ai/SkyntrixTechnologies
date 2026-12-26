@@ -1,4 +1,3 @@
-import { ChristmasHeroDecoration } from "../components/christmas";
 import { APP_FROM, WEBSITE_FROM } from "../config/prices.js";
 import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -346,7 +345,6 @@ export default function Pricing() {
           <div className="absolute inset-0 bg-[radial-gradient(55%_50%_at_20%_0%,rgba(114,0,245,0.10),transparent_70%),radial-gradient(45%_45%_at_90%_10%,rgba(32,72,245,0.09),transparent_70%)]" />
           <div className="absolute inset-0 bg-grid opacity-60 [mask-image:radial-gradient(ellipse_70%_60%_at_50%_0%,black,transparent)]" />
         </div>
-        <ChristmasHeroDecoration />
         <div className="container-x relative text-center">
           <nav aria-label="Breadcrumb" className="mb-6 flex items-center justify-center gap-2 text-sm text-muted">
             <Link to="/" className="hover:text-primary">Home</Link>

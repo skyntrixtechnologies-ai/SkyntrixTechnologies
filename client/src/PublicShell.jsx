@@ -10,7 +10,6 @@ import FloatingContactWidget from "./components/FloatingContactWidget";
 import ExitIntentPopup from "./components/ExitIntentPopup";
 import ClickDrop from "./components/ClickDrop";
 import ConsentBanner from "./components/ConsentBanner";
-import { ChristmasProvider, ChristmasLayer } from "./components/christmas";
 import Unsubscribe from "./pages/Unsubscribe";
 import Home from "./pages/Home";
 import About from "./pages/About";
@@ -51,7 +50,6 @@ function Site() {
       <MotionConfig reducedMotion="user">
       <PageChromeProvider>
       <ConsultProvider>
-      <ChristmasProvider>
         <ScrollToTop />
         <Navbar />
         <main>
@@ -84,8 +82,6 @@ function Site() {
         <ExitIntentPopup />
         <ClickDrop />
         <ConsentBanner />
-        <ChristmasLayer />
-      </ChristmasProvider>
       </ConsultProvider>
       </PageChromeProvider>
       </MotionConfig>

@@ -1,4 +1,3 @@
-import { ChristmasHeroDecoration } from "../components/christmas";
 import DataError from "../components/DataError";
 import { Link } from "react-router-dom";
 import { FaArrowRight, FaCheck } from "react-icons/fa6";
@@ -96,7 +95,6 @@ export default function Services() {
       <section className="relative overflow-hidden bg-white pb-12 pt-28 sm:pt-32 md:pb-16 md:pt-40">
         <div className="pointer-events-none absolute -right-40 -top-20 h-[30rem] w-[30rem] rounded-full bg-primary/10 blur-[110px] motion-safe:animate-blob" aria-hidden="true" />
         <div className="pointer-events-none absolute -left-52 top-52 h-[26rem] w-[26rem] rounded-full bg-secondary/10 blur-[110px] motion-safe:animate-blob [animation-delay:-6s]" aria-hidden="true" />
-        <ChristmasHeroDecoration />
         <div className="container-x relative">
           <FadeUp><Breadcrumbs items={[{ name: "Home", to: "/" }, { name: "Services" }]} /></FadeUp>
           <div className="mt-8 grid items-end gap-6 sm:mt-10 lg:grid-cols-[1.3fr_1fr] lg:gap-16 xl:gap-20">

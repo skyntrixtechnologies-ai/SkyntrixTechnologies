@@ -6,7 +6,6 @@ import Logo from "./Logo";
 import { useConsult } from "./ConsultModal";
 import { SITE, telLink } from "../config/site";
 import { NAV_LINKS } from "../config/navigation";
-import { ChristmasLights } from "./christmas";
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
@@ -123,7 +122,6 @@ export default function Navbar() {
           </motion.div>
         )}
       </AnimatePresence>
-      <ChristmasLights />
     </header>
   );
 }

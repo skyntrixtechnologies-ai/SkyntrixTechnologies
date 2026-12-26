@@ -1,15 +1,13 @@
 import { Link } from "react-router-dom";
 import logo from "../assets/logo-160.png";
 import logoFull from "../assets/logo-full-600.png";
-import { ChristmasLogoDecoration } from "./christmas";
 
 // Official brand mark (src/assets/logo.png) beside the company wordmark.
 // The mark is always rendered at its native 1:1 ratio — never stretched or recoloured.
 export default function Logo({ dark = false, full = false, className = "" }) {
   if (full) {
     return (
-      <Link to="/" className={`group relative flex shrink-0 items-center ${className}`} aria-label="Skyntrix Technologies home">
-        <ChristmasLogoDecoration />
+      <Link to="/" className={`group flex shrink-0 items-center ${className}`} aria-label="Skyntrix Technologies home">
         <img
           src={logoFull}
           alt="Skyntrix Technologies"

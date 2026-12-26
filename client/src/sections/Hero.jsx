@@ -4,7 +4,6 @@ import { Link } from "react-router-dom";
 import { FaArrowRight, FaCircleCheck } from "react-icons/fa6";
 import { useConsult } from "../components/ConsultModal";
 import HeroVisual from "../components/HeroVisual";
-import { ChristmasHeroDecoration } from "../components/christmas";
 import { heroContent } from "../data/content";
 
 const WORD_INTERVAL = 2800;
@@ -59,7 +58,6 @@ export default function Hero() {
         <div className="absolute inset-0 bg-grid opacity-60 [mask-image:radial-gradient(ellipse_70%_60%_at_50%_0%,black,transparent)]" />
         <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-b from-transparent to-white" />
       </div>
-      <ChristmasHeroDecoration />
 
       <div className="container-x relative grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-8 xl:gap-14">
         <div className="max-w-2xl">

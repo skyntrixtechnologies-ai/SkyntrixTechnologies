@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { FaChevronRight } from "react-icons/fa6";
 import Reveal from "./Reveal";
-import { ChristmasHeroDecoration } from "./christmas";
 
 export default function PageHero({ title, subtitle, crumb, art }) {
   return (
@@ -12,7 +11,6 @@ export default function PageHero({ title, subtitle, crumb, art }) {
           <div className="pointer-events-none absolute -right-20 bottom-0 h-80 w-80 rounded-full bg-secondary/30 blur-3xl" />
         </>
       )}
-      <ChristmasHeroDecoration dark />
       <div className="container-x relative">
         <Reveal>
           <nav className="mb-4 flex items-center gap-2 text-sm text-white/50">

@@ -1,4 +1,3 @@
-import { ChristmasHeroDecoration } from "../components/christmas";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -110,9 +109,8 @@ export default function Portfolio() {
       />
 
       {/* Header */}
-      <section className="relative overflow-hidden bg-white pb-12 pt-32 md:pb-16 md:pt-40">
-        <ChristmasHeroDecoration />
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="container-x relative">
+      <section className="bg-white pb-12 pt-32 md:pb-16 md:pt-40">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="container-x">
           <Breadcrumbs items={[{ name: "Home", to: "/" }, { name: "Portfolio" }]} />
           <div className="mt-10 grid items-end gap-8 lg:grid-cols-[1.3fr_1fr] lg:gap-20">
             <div>
