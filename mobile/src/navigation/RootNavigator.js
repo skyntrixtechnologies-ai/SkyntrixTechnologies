@@ -3,7 +3,7 @@ import { NavigationContainer } from "@react-navigation/native";
 import { StatusBar } from "expo-status-bar";
 import { useAuth } from "../context/AuthContext";
 import LoginScreen from "../screens/LoginScreen";
-import AppDrawer from "./AppDrawer";
+import AppRoot from "./AppRoot";
 import BrandSplash from "../components/BrandSplash";
 
 const SPLASH_DURATION_MS = 2000;
@@ -26,7 +26,7 @@ export default function RootNavigator() {
   return (
     <NavigationContainer>
       <StatusBar style={admin ? "dark" : "light"} />
-      {admin ? <AppDrawer /> : <LoginScreen />}
+      {admin ? <AppRoot /> : <LoginScreen />}
     </NavigationContainer>
   );
 }

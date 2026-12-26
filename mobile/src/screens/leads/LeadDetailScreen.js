@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Picker } from "@react-native-picker/picker";
-import { adminGet, adminPut } from "../../api/client";
+import { adminGet, adminPost, adminPut } from "../../api/client";
 import { useToast } from "../../context/ToastContext";
 import { Button, Card, Field, Loading, StatusBadge, TextField } from "../../components/Ui";
 import Screen from "../../components/Screen";
-import { colors, fonts } from "../../theme/colors";
+import { colors, fonts, TAB_BAR_CLEARANCE } from "../../theme/colors";
 import { ALL_STAGES, formatMoney } from "../../utils/pipeline";
 
 export default function LeadDetailScreen({ route }) {
@@ -16,6 +16,7 @@ export default function LeadDetailScreen({ route }) {
   const [nextStatus, setNextStatus] = useState("");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
+  const [converting, setConverting] = useState(false);
 
   const fetchOverview = useCallback(async () => {
     try {
@@ -52,6 +53,18 @@ export default function LeadDetailScreen({ route }) {
     }
   };
 
+  const convertToLeadContact = async () => {
+    setConverting(true);
+    try {
+      const res = await adminPost(`/lead-contacts/convert/${id}`);
+      toast.ok(`Added to Lead Contacts as ${res.data?.businessName || lead?.name || "a contact"}`);
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setConverting(false);
+    }
+  };
+
   if (loading) return <Screen><Loading /></Screen>;
   if (!overview?.lead) return <Screen><Text style={{ fontFamily: fonts.sans }}>Lead not found.</Text></Screen>;
 
@@ -60,7 +73,7 @@ export default function LeadDetailScreen({ route }) {
   return (
     <Screen>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={90}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ paddingBottom: TAB_BAR_CLEARANCE }} keyboardShouldPersistTaps="handled">
         <Card style={styles.card}>
           <Text style={styles.name}>{lead.name}</Text>
           <Text style={styles.muted}>{lead.email}</Text>
@@ -76,6 +89,13 @@ export default function LeadDetailScreen({ route }) {
               <Text style={styles.message}>{lead.message}</Text>
             </View>
           ) : null}
+          <Button
+            title={converting ? "Adding..." : "Add to Lead Contacts"}
+            variant="secondary"
+            onPress={convertToLeadContact}
+            loading={converting}
+            style={{ marginTop: 12 }}
+          />
         </Card>
 
         {summary ? (

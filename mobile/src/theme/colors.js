@@ -90,3 +90,11 @@ export const statusColors = {
 
 export const getStatusColor = (value) =>
   statusColors[String(value || "draft").toLowerCase()] || { bg: "#F1F5F9", fg: "#475569" };
+
+// FloatingTabBar's own height (64) + its largest resting gap above the safe
+// area (~24) + a visual margin so the last row never touches the bar. Any
+// scrollable content on a screen reachable while the floating tab bar is on
+// screen (Dashboard/Leads/Pipeline/More and anything pushed on top of them)
+// needs at least this much bottom padding, since a fully custom `tabBar`
+// renderer does not get an automatic content inset from React Navigation.
+export const TAB_BAR_CLEARANCE = 110;

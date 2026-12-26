@@ -1,5 +1,6 @@
 import fs from "fs";
 import mongoose from "mongoose";
+import { signUploadUrl } from "../utils/documentAccess.js";
 import Quotation from "../models/Quotation.model.js";
 import QuotationSendLog from "../models/QuotationSendLog.model.js";
 import Lead from "../models/Lead.model.js";
@@ -353,7 +354,11 @@ export const getQuotation = asyncHandler(async (req, res) => {
     logger.warn(`[Quotation] could not refresh PDF for ${doc.quotationNumber}: ${err.message}`);
   }
 
-  return ApiResponse.ok(res, "Quotation fetched", doc.toObject());
+  // A short-lived signed link so any client holding the admin's JSON response
+  // (e.g. the mobile app opening it in the system browser, which can't carry
+  // the Authorization header) can still fetch the PDF without exposing the
+  // raw, permanent /uploads path.
+  return ApiResponse.ok(res, "Quotation fetched", { ...doc.toObject(), downloadUrl: signUploadUrl(doc.pdfUrl, 600) });
 });
 
 export const updateQuotation = asyncHandler(async (req, res) => {

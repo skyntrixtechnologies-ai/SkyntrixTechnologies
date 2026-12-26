@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { FaPaperPlane, FaCircleCheck } from "react-icons/fa6";
 import { API_URL } from "../config/site";
 
 export default function Newsletter({ light = false }) {
+  const emailId = useId();
   const [email, setEmail] = useState("");
   const [state, setState] = useState("idle");
 
@@ -34,6 +35,8 @@ export default function Newsletter({ light = false }) {
       <div className="flex gap-2">
       <input
         type="email"
+        id={emailId}
+        name="email"
         required
         value={email}
         onChange={(e) => setEmail(e.target.value)}

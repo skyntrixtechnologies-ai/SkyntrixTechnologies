@@ -4,7 +4,7 @@ import { adminGet, adminDelete, adminPost } from "../../api/client";
 import { useToast } from "../../context/ToastContext";
 import { Card, EmptyState, IconButton, Loading, Pagination, SearchInput, StatusBadge, PageHeader } from "../../components/Ui";
 import Screen from "../../components/Screen";
-import { colors, fonts } from "../../theme/colors";
+import { colors, fonts, TAB_BAR_CLEARANCE } from "../../theme/colors";
 
 export default function LeadsListScreen({ navigation }) {
   const { toast } = useToast();
@@ -114,7 +114,7 @@ export default function LeadsListScreen({ navigation }) {
           data={rows}
           keyExtractor={(r) => r._id}
           renderItem={renderItem}
-          contentContainerStyle={{ paddingBottom: 12 }}
+          contentContainerStyle={{ paddingBottom: TAB_BAR_CLEARANCE }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
         />
       )}

@@ -118,9 +118,9 @@ export function Pagination({ meta, onPrev, onNext }) {
   );
 }
 
-export function Field({ label, required, hint, children }) {
+export function Field({ label, required, hint, children, style }) {
   return (
-    <View style={{ marginBottom: 14 }}>
+    <View style={[{ marginBottom: 14 }, style]}>
       {label ? (
         <Text style={styles.fieldLabel}>
           {label} {required ? <Text style={{ color: colors.danger }}>*</Text> : null}
@@ -132,7 +132,7 @@ export function Field({ label, required, hint, children }) {
   );
 }
 
-export function TextField({ value, onChangeText, placeholder, multiline, keyboardType, secureTextEntry, numberOfLines }) {
+export function TextField({ value, onChangeText, placeholder, multiline, keyboardType, secureTextEntry, numberOfLines, autoCapitalize }) {
   return (
     <TextInput
       value={value}
@@ -143,6 +143,7 @@ export function TextField({ value, onChangeText, placeholder, multiline, keyboar
       numberOfLines={multiline ? numberOfLines || 4 : 1}
       keyboardType={keyboardType}
       secureTextEntry={secureTextEntry}
+      autoCapitalize={autoCapitalize}
       style={[styles.input, multiline && { height: (numberOfLines || 4) * 22, textAlignVertical: "top" }]}
     />
   );

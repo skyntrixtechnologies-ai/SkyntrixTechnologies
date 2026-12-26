@@ -3,7 +3,7 @@ import { FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { adminGet } from "../api/client";
 import Screen from "../components/Screen";
 import { Card, EmptyState, Loading, PageHeader } from "../components/Ui";
-import { colors, fonts } from "../theme/colors";
+import { colors, fonts, TAB_BAR_CLEARANCE } from "../theme/colors";
 
 // Full list behind Dashboard's "View all" — note the backend endpoint itself caps at
 // 12 merged items (leads/careers/newsletter/audit log), so this is everything there is.
@@ -46,7 +46,7 @@ export default function ActivityScreen() {
         <FlatList
           data={activity}
           keyExtractor={(_, i) => String(i)}
-          contentContainerStyle={{ paddingBottom: 12 }}
+          contentContainerStyle={{ paddingBottom: TAB_BAR_CLEARANCE }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
           renderItem={({ item: a }) => (
             <Card style={styles.row}>

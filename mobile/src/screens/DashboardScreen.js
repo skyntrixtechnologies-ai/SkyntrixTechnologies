@@ -6,7 +6,7 @@ import Screen from "../components/Screen";
 import { Card, Loading } from "../components/Ui";
 import Icon from "../components/Icon";
 import BarChart from "../components/BarChart";
-import { colors, fonts } from "../theme/colors";
+import { colors, fonts, TAB_BAR_CLEARANCE } from "../theme/colors";
 
 const PERIODS = [
   { key: "7d", label: "7 Days" },
@@ -163,7 +163,7 @@ export default function DashboardScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  scroll: { padding: 16, paddingBottom: 32 },
+  scroll: { padding: 16, paddingBottom: TAB_BAR_CLEARANCE },
   greeting: { fontSize: 20, fontFamily: fonts.displayExtraBold, color: colors.ink },
   subtext: { fontSize: 13, color: colors.inkMuted, marginTop: 2, marginBottom: 16, fontFamily: fonts.sans },
   grid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -(GRID_GAP / 2) },

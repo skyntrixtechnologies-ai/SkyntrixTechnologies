@@ -1,5 +1,6 @@
 import fs from "fs";
 import mongoose from "mongoose";
+import { signUploadUrl } from "../utils/documentAccess.js";
 import Receipt from "../models/Receipt.model.js";
 import ReceiptSendLog from "../models/ReceiptSendLog.model.js";
 import Invoice from "../models/Invoice.model.js";
@@ -256,7 +257,10 @@ export const getReceipt = asyncHandler(async (req, res) => {
     logger.warn(`[Receipt] could not refresh PDF for ${doc.receiptNumber}: ${err.message}`);
   }
 
-  return ApiResponse.ok(res, "Receipt fetched", doc.toObject());
+  // Short-lived signed link, same reasoning as quotation.controller.js's
+  // getQuotation — lets a client without the Authorization header (the
+  // mobile app's system browser) fetch the PDF safely.
+  return ApiResponse.ok(res, "Receipt fetched", { ...doc.toObject(), downloadUrl: signUploadUrl(doc.pdfUrl, 600) });
 });
 
 /** GET /receipts/history?quotationId=..|leadId=.. - full receipt history for a project. */
